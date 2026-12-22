@@ -1,12 +1,11 @@
-"""Plain JSON chat schemas for v0.1."""
+"""Chat history & SSE event schemas for v0.3."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
-
-from app.schemas.cart import CartOut
 
 
 class ChatRequest(BaseModel):
@@ -19,10 +18,20 @@ class ToolCallTrace(BaseModel):
     args: dict[str, Any] = Field(default_factory=dict)
     status: str = "ok"
     latency_ms: int = 0
+    injections_sanitized: int = 0
+    error: str | None = None
 
 
-class ChatResponse(BaseModel):
+class MessageOut(BaseModel):
+    id: str
+    role: str
+    content: str
+    tool_traces: list[dict[str, Any]] = Field(default_factory=list)
+    usage_meta: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime
+
+
+class ConversationOut(BaseModel):
     conversation_id: str
-    reply: str
-    tool_calls: list[ToolCallTrace] = Field(default_factory=list)
-    cart: CartOut
+    title: str
+    messages: list[MessageOut] = Field(default_factory=list)

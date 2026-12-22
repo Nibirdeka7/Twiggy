@@ -1,15 +1,91 @@
-"""Raw parameterized SQL repository for restaurants and dishes."""
+"""Raw parameterized SQL repository for restaurants and dishes with warm in-memory catalog cache."""
 
 from __future__ import annotations
 
+import logging
+import time
+from dataclasses import dataclass
 from typing import Any
 
 from psycopg_pool import AsyncConnectionPool
+
+perf_logger = logging.getLogger("twiggy.perf")
+
+
+@dataclass(frozen=True)
+class _CatalogSnapshot:
+    restaurants_list: list[dict[str, Any]]
+    restaurants_by_id: dict[str, dict[str, Any]]
+    dishes_by_restaurant: dict[str, list[dict[str, Any]]]
+    dishes_by_id: dict[str, dict[str, Any]]
+
+
+_catalog_cache: _CatalogSnapshot | None = None
+
+
+def clear_catalog_cache() -> None:
+    """Clear the static in-memory catalog cache (useful for tests or re-seeding)."""
+    global _catalog_cache
+    _catalog_cache = None
 
 
 class RestaurantRepository:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
+
+    async def _load_catalog(self) -> _CatalogSnapshot:
+        global _catalog_cache
+        if _catalog_cache is not None:
+            return _catalog_cache
+
+        started = time.perf_counter()
+        async with self._pool.connection() as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    SELECT id, name, city, cuisine, description, lat, lng,
+                           rating, open_hours, is_open, price_band
+                    FROM restaurants
+                    ORDER BY rating DESC, id ASC
+                    """
+                )
+                restaurants = await cur.fetchall()
+
+                await cur.execute(
+                    """
+                    SELECT id, restaurant_id, name, veg_type, jain_friendly,
+                           spice_level, allergens, price, prep_minutes, rating
+                    FROM dishes
+                    ORDER BY restaurant_id ASC, rating DESC, price ASC, id ASC
+                    """
+                )
+                dishes = await cur.fetchall()
+
+        restaurants_by_id: dict[str, dict[str, Any]] = {}
+        for r in restaurants:
+            restaurants_by_id[r["id"]] = r
+
+        dishes_by_restaurant: dict[str, list[dict[str, Any]]] = {}
+        dishes_by_id: dict[str, dict[str, Any]] = {}
+        for d in dishes:
+            dishes_by_id[d["id"]] = d
+            dishes_by_restaurant.setdefault(d["restaurant_id"], []).append(d)
+
+        snapshot = _CatalogSnapshot(
+            restaurants_list=list(restaurants),
+            restaurants_by_id=restaurants_by_id,
+            dishes_by_restaurant=dishes_by_restaurant,
+            dishes_by_id=dishes_by_id,
+        )
+        _catalog_cache = snapshot
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info(
+            "[perf] catalog_cache loaded restaurants=%d dishes=%d db_ms=%d",
+            len(restaurants),
+            len(dishes),
+            elapsed_ms,
+        )
+        return snapshot
 
     async def search_open_restaurants(
         self,
@@ -19,77 +95,45 @@ class RestaurantRepository:
         cuisine: str | None = None,
         min_rating: float | None = None,
     ) -> list[dict[str, Any]]:
-        clauses = ["LOWER(city) = LOWER(%s)", "is_open = TRUE"]
-        params: list[Any] = [city]
+        catalog = await self._load_catalog()
+        city_lower = city.strip().lower()
+        cuisine_lower = cuisine.strip().lower() if cuisine else None
+        q_lower = query.strip().lower() if query else None
 
-        if cuisine:
-            clauses.append("LOWER(cuisine) LIKE LOWER(%s)")
-            params.append(f"%{cuisine.strip()}%")
-
-        if min_rating is not None:
-            clauses.append("rating >= %s")
-            params.append(min_rating)
-
-        if query:
-            pattern = f"%{query.strip()}%"
-            clauses.append(
-                """
-                (
-                    LOWER(name) LIKE LOWER(%s)
-                    OR LOWER(cuisine) LIKE LOWER(%s)
-                    OR EXISTS (
-                        SELECT 1 FROM dishes d
-                        WHERE d.restaurant_id = restaurants.id
-                          AND LOWER(d.name) LIKE LOWER(%s)
-                    )
+        matched: list[dict[str, Any]] = []
+        for r in catalog.restaurants_list:
+            if not r["is_open"]:
+                continue
+            if r["city"].lower() != city_lower:
+                continue
+            if cuisine_lower and cuisine_lower not in r["cuisine"].lower():
+                continue
+            if min_rating is not None and float(r["rating"]) < min_rating:
+                continue
+            if q_lower:
+                name_hit = q_lower in r["name"].lower()
+                cuisine_hit = q_lower in r["cuisine"].lower()
+                dish_hit = any(
+                    q_lower in d["name"].lower()
+                    for d in catalog.dishes_by_restaurant.get(r["id"], [])
                 )
-                """
-            )
-            params.extend([pattern, pattern, pattern])
-
-        where_sql = " AND ".join(clauses)
-        sql = f"""
-            SELECT id, name, city, cuisine, description, lat, lng,
-                   rating, open_hours, is_open, price_band
-            FROM restaurants
-            WHERE {where_sql}
-            ORDER BY rating DESC, id ASC
-        """
-        async with self._pool.connection() as conn:
-            async with conn.cursor() as cur:
-                await cur.execute(sql, tuple(params))
-                return await cur.fetchall()
+                if not (name_hit or cuisine_hit or dish_hit):
+                    continue
+            matched.append(r)
+        return matched
 
     async def get_restaurant(self, restaurant_id: str) -> dict[str, Any] | None:
-        async with self._pool.connection() as conn:
-            async with conn.cursor() as cur:
-                await cur.execute(
-                    """
-                    SELECT id, name, city, cuisine, description, lat, lng,
-                           rating, open_hours, is_open, price_band
-                    FROM restaurants
-                    WHERE id = %s
-                    """,
-                    (restaurant_id,),
-                )
-                return await cur.fetchone()
+        catalog = await self._load_catalog()
+        return catalog.restaurants_by_id.get(restaurant_id)
 
     async def get_dishes_for_restaurants(self, restaurant_ids: list[str]) -> list[dict[str, Any]]:
         if not restaurant_ids:
             return []
-        async with self._pool.connection() as conn:
-            async with conn.cursor() as cur:
-                await cur.execute(
-                    """
-                    SELECT id, restaurant_id, name, veg_type, jain_friendly,
-                           spice_level, allergens, price, prep_minutes, rating
-                    FROM dishes
-                    WHERE restaurant_id = ANY(%s::text[])
-                    ORDER BY restaurant_id ASC, price ASC, id ASC
-                    """,
-                    (restaurant_ids,),
-                )
-                return await cur.fetchall()
+        catalog = await self._load_catalog()
+        out: list[dict[str, Any]] = []
+        for rid in restaurant_ids:
+            out.extend(catalog.dishes_by_restaurant.get(rid, []))
+        return out
 
     async def get_menu_dishes(
         self,
@@ -100,45 +144,50 @@ class RestaurantRepository:
         max_spice: int | None = None,
         search_term: str | None = None,
     ) -> list[dict[str, Any]]:
-        clauses = ["restaurant_id = %s"]
-        params: list[Any] = [restaurant_id]
-
-        if max_price is not None:
-            clauses.append("price <= %s")
-            params.append(max_price)
-        if min_spice is not None:
-            clauses.append("spice_level >= %s")
-            params.append(min_spice)
-        if max_spice is not None:
-            clauses.append("spice_level <= %s")
-            params.append(max_spice)
-        if search_term:
-            clauses.append("LOWER(name) LIKE LOWER(%s)")
-            params.append(f"%{search_term.strip()}%")
-
-        where_sql = " AND ".join(clauses)
-        sql = f"""
-            SELECT id, restaurant_id, name, veg_type, jain_friendly,
-                   spice_level, allergens, price, prep_minutes, rating
-            FROM dishes
-            WHERE {where_sql}
-            ORDER BY rating DESC, price ASC, id ASC
-        """
-        async with self._pool.connection() as conn:
-            async with conn.cursor() as cur:
-                await cur.execute(sql, tuple(params))
-                return await cur.fetchall()
+        catalog = await self._load_catalog()
+        s_lower = search_term.strip().lower() if search_term else None
+        out: list[dict[str, Any]] = []
+        for d in catalog.dishes_by_restaurant.get(restaurant_id, []):
+            if max_price is not None and int(d["price"]) > max_price:
+                continue
+            if min_spice is not None and int(d["spice_level"]) < min_spice:
+                continue
+            if max_spice is not None and int(d["spice_level"]) > max_spice:
+                continue
+            if s_lower and s_lower not in d["name"].lower():
+                continue
+            out.append(d)
+        return out
 
     async def get_dish(self, dish_id: str) -> dict[str, Any] | None:
-        async with self._pool.connection() as conn:
-            async with conn.cursor() as cur:
-                await cur.execute(
-                    """
-                    SELECT id, restaurant_id, name, veg_type, jain_friendly,
-                           spice_level, allergens, price, prep_minutes, rating
-                    FROM dishes
-                    WHERE id = %s
-                    """,
-                    (dish_id,),
-                )
-                return await cur.fetchone()
+        catalog = await self._load_catalog()
+        return catalog.dishes_by_id.get(dish_id)
+
+    async def get_dish_with_restaurant(
+        self, restaurant_id: str, dish_id: str
+    ) -> dict[str, Any] | None:
+        """Fetch restaurant and dish metadata from the warm catalog cache."""
+        catalog = await self._load_catalog()
+        r = catalog.restaurants_by_id.get(restaurant_id)
+        if r is None:
+            return None
+        d = catalog.dishes_by_id.get(dish_id)
+        if d is not None and d["restaurant_id"] != restaurant_id:
+            d = None
+        return {
+            "restaurant_id": r["id"],
+            "restaurant_name": r["name"],
+            "restaurant_is_open": r["is_open"],
+            "lat": r["lat"],
+            "lng": r["lng"],
+            "dish_id": d["id"] if d else None,
+            "dish_restaurant_id": d["restaurant_id"] if d else None,
+            "dish_name": d["name"] if d else None,
+            "veg_type": d["veg_type"] if d else None,
+            "jain_friendly": d["jain_friendly"] if d else None,
+            "spice_level": d["spice_level"] if d else None,
+            "allergens": d["allergens"] if d else None,
+            "price": d["price"] if d else None,
+            "prep_minutes": d["prep_minutes"] if d else None,
+            "rating": d["rating"] if d else None,
+        }

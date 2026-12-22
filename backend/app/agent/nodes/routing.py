@@ -1,4 +1,4 @@
-"""Pure conditional routing functions for Genie v0.1 StateGraph."""
+"""Pure conditional routing functions for Genie v0.3 StateGraph."""
 
 from __future__ import annotations
 
@@ -6,11 +6,11 @@ from langchain_core.messages import AIMessage
 
 from app.agent.state import GenieState
 
-MAX_TOOL_STEPS = 5
+MAX_TOOL_STEPS = 6
 
 
 def route_after_reason(state: GenieState) -> str:
-    """Route to mcp_tool_executor if the LLM requested tools and step cap is not reached."""
+    """Route after Bedrock reasoning: gate place_order, execute tools, or end turn."""
     messages = state.get("messages") or []
     if not messages:
         return "end"
@@ -19,4 +19,13 @@ def route_after_reason(state: GenieState) -> str:
         return "end"
     if int(state.get("turn_tool_steps") or 0) >= MAX_TOOL_STEPS:
         return "end"
+    if any(tc.get("name") == "place_order" for tc in last.tool_calls):
+        return "confirmation_gate"
+    return "mcp_tool_executor"
+
+
+def route_after_gate(state: GenieState) -> str:
+    """Route blocked place_order back to agent_reason, else execute via MCP."""
+    if state.get("gate_blocked"):
+        return "agent_reason"
     return "mcp_tool_executor"

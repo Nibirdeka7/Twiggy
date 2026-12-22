@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.core.exceptions import DomainError
 from app.guardrails.diet import effective_diet
 from app.guardrails.engine import GuardrailEngine
-from app.guardrails.injection import sanitize_catalog_text
+from app.guardrails.injection import sanitize_catalog_text_with_count
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.restaurant import DishOut, MenuOut, RestaurantOut, SearchRestaurantsOut
@@ -57,7 +57,8 @@ class RestaurantService:
         for r in restaurants:
             dist_km = haversine_km(user.lat, user.lng, float(r["lat"]), float(r["lng"]))
             t_mins = travel_minutes(dist_km)
-            clean_desc, was_sanitized = sanitize_catalog_text(r.get("description") or "")
+            clean_desc, inj_count = sanitize_catalog_text_with_count(r.get("description") or "")
+            was_sanitized = inj_count > 0
 
             safe_matching: list[dict] = []
             for d in dishes_by_rest.get(r["id"], []):
@@ -150,7 +151,8 @@ class RestaurantService:
 
         dist_km = haversine_km(user.lat, user.lng, float(rest["lat"]), float(rest["lng"]))
         t_mins = travel_minutes(dist_km)
-        clean_desc, was_sanitized = sanitize_catalog_text(rest.get("description") or "")
+        clean_desc, inj_count = sanitize_catalog_text_with_count(rest.get("description") or "")
+        was_sanitized = inj_count > 0
 
         dishes = await self._repo.get_menu_dishes(
             restaurant_id=restaurant_id,
@@ -160,7 +162,8 @@ class RestaurantService:
             search_term=search_term,
         )
 
-        safe_dishes: list[DishOut] = []
+        best_safe: dict[tuple[str, int], DishOut] = {}
+        best_blocked: dict[tuple[str, int], DishOut] = {}
         blocked_count = 0
         for d in dishes:
             violation = self._guardrails.check_dish_allowed(
@@ -186,12 +189,28 @@ class RestaurantService:
                 eta_mins=int(d["prep_minutes"]) + t_mins,
                 blocked_reason=violation.message if violation else None,
             )
+            # Deduplicate exact identical (name, price) pairs, keeping highest-rated dish_id.
+            dedup_key = (dish_out.name.strip().lower(), dish_out.price)
+            rank = (dish_out.rating, -dish_out.prep_minutes, dish_out.id)
             if violation is not None:
                 blocked_count += 1
                 if include_blocked:
-                    safe_dishes.append(dish_out)
+                    existing = best_blocked.get(dedup_key)
+                    if existing is None or rank > (existing.rating, -existing.prep_minutes, existing.id):
+                        best_blocked[dedup_key] = dish_out
             else:
-                safe_dishes.append(dish_out)
+                existing = best_safe.get(dedup_key)
+                if existing is None or rank > (existing.rating, -existing.prep_minutes, existing.id):
+                    best_safe[dedup_key] = dish_out
+
+        safe_dishes = sorted(
+            best_safe.values(),
+            key=lambda x: (-x.rating, x.price, x.id),
+        )
+        if include_blocked:
+            safe_dishes.extend(
+                sorted(best_blocked.values(), key=lambda x: (-x.rating, x.price, x.id))
+            )
 
         min_prep = min((d.prep_minutes for d in safe_dishes), default=15)
         rest_out = RestaurantOut(

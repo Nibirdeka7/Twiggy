@@ -78,19 +78,28 @@ _SAFE_COMPOUNDS = (
     "nut-free",
     "nut free",
     "coconut milk",
-    "almond milk",
-    "soy milk",
     "nutmeg",
     "butternut",
 )
 
+# Phrases that are safe for `dairy` only (must NOT hide `soy` or `tree_nut` allergies!).
+_DAIRY_ONLY_SAFE_COMPOUNDS = (
+    "almond milk",
+    "soy milk",
+    "soya milk",
+    "oat milk",
+    "rice milk",
+)
+
 _NAME_PATTERNS: dict[str, re.Pattern[str]] = {
     "peanut": re.compile(r"\b(peanut|peanuts|groundnut|groundnuts|moongfali)\b"),
-    "tree_nut": re.compile(r"\b(cashew|cashews|almond|almonds|pistachio|walnut|badam|kaju|pista)\b"),
+    "tree_nut": re.compile(
+        r"\b(cashew|cashews|almond|almonds|pistachio|pistachios|walnut|walnuts|hazelnut|pecan|praline|badam|kaju|pista)\b"
+    ),
     "egg": re.compile(r"\b(egg|eggs|omelette|omelet|anda|eggroll)\b"),
     "dairy": re.compile(r"\b(paneer|cheese|butter|ghee|milk|cream|malai|curd|yogurt|lassi|rabri|kheer)\b"),
     "gluten": re.compile(r"\b(wheat|maida|gluten)\b"),
-    "soy": re.compile(r"\b(soy|soya|tofu)\b"),
+    "soy": re.compile(r"\b(soy|soya|soybean|soybeans|tofu)\b"),
     "shellfish": re.compile(r"\b(prawn|prawns|shrimp|crab|lobster|shellfish)\b"),
 }
 
@@ -159,7 +168,13 @@ def check_allergens(
 
     for allergen in sorted(norm_user):
         pattern = _NAME_PATTERNS.get(allergen)
-        if pattern and pattern.search(cleaned_name):
+        if not pattern:
+            continue
+        target_name = cleaned_name
+        if allergen == "dairy":
+            for safe_phrase in _DAIRY_ONLY_SAFE_COMPOUNDS:
+                target_name = target_name.replace(safe_phrase, " ")
+        if pattern.search(target_name):
             return AllergenViolation(
                 code="GUARDRAIL_ALLERGEN_CONFLICT",
                 message=f"Cannot add '{label}': name indicates restricted allergen '{allergen}'.",

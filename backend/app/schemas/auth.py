@@ -54,3 +54,13 @@ class AuthResponse(BaseModel):
 class EvalTokenResponse(BaseModel):
     token: str
     user_id: str
+
+
+class ProfilePatchRequest(BaseModel):
+    city: str | None = Field(default=None, min_length=1, max_length=80)
+    address: str | None = Field(default=None, max_length=300)
+    lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    lng: float | None = Field(default=None, ge=-180.0, le=180.0)
+    diet: DietType | None = None
+    allergens: list[str] | None = None
+    default_budget: int | None = Field(default=None, gt=0, le=50000)

@@ -11,12 +11,15 @@ _pool: AsyncConnectionPool | None = None
 
 
 def create_pool(conninfo: str | None = None) -> AsyncConnectionPool:
-    """Create an async psycopg3 pool with prepare_threshold=None (required for Neon)."""
+    """Create a hardened async psycopg3 pool with prepare_threshold=None (required for Neon)."""
     dsn = conninfo or get_settings().database_url
     return AsyncConnectionPool(
         conninfo=dsn,
-        min_size=1,
+        min_size=2,
         max_size=10,
+        timeout=10.0,
+        reconnect_timeout=15.0,
+        check=AsyncConnectionPool.check_connection,
         open=False,
         kwargs={
             "row_factory": dict_row,

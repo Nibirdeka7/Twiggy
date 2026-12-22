@@ -123,3 +123,45 @@ class UserRepository:
                 await cur.execute("SELECT COUNT(*) AS cnt FROM restaurants")
                 row = await cur.fetchone()
                 return int(row["cnt"]) if row else 0
+
+    async def update_profile(
+        self,
+        *,
+        user_id: str,
+        city: str,
+        address: str,
+        lat: float,
+        lng: float,
+        diet: str,
+        allergens: list[str],
+        default_budget: int,
+    ) -> dict[str, Any]:
+        async with self._pool.connection() as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    UPDATE user_profiles
+                    SET city = %s,
+                        address = %s,
+                        lat = %s,
+                        lng = %s,
+                        diet = %s,
+                        allergens = %s::text[],
+                        default_budget = %s,
+                        updated_at = NOW()
+                    WHERE user_id = %s
+                    RETURNING user_id, city, address, lat, lng, diet, allergens, default_budget
+                    """,
+                    (city, address, lat, lng, diet, allergens, default_budget, user_id),
+                )
+                return await cur.fetchone()
+
+    async def count_past_orders(self, user_id: str) -> int:
+        async with self._pool.connection() as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM orders WHERE user_id = %s",
+                    (user_id,),
+                )
+                row = await cur.fetchone()
+                return int(row["cnt"]) if row else 0

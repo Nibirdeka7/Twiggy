@@ -7,11 +7,17 @@ from fastapi import Depends, Header
 from app.core.exceptions import DomainError
 from app.db.pool import get_pool
 from app.repositories.cart_repo import CartRepository
+from app.repositories.chat_repo import ChatRepository
+from app.repositories.confirmation_repo import ConfirmationRepository
+from app.repositories.order_repo import OrderRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.auth import UserContext
 from app.services.auth_service import AuthService
 from app.services.cart_service import CartService
+from app.services.confirmation_service import ConfirmationService
+from app.services.event_bus import EventBus, get_event_bus
+from app.services.order_service import OrderService
 from app.services.restaurant_service import RestaurantService
 
 
@@ -27,6 +33,18 @@ def get_cart_repo() -> CartRepository:
     return CartRepository(get_pool())
 
 
+def get_confirmation_repo() -> ConfirmationRepository:
+    return ConfirmationRepository(get_pool())
+
+
+def get_order_repo() -> OrderRepository:
+    return OrderRepository(get_pool())
+
+
+def get_chat_repo() -> ChatRepository:
+    return ChatRepository(get_pool())
+
+
 def get_auth_service(user_repo: UserRepository = Depends(get_user_repo)) -> AuthService:
     return AuthService(user_repo)
 
@@ -40,8 +58,28 @@ def get_restaurant_service(
 def get_cart_service(
     cart_repo: CartRepository = Depends(get_cart_repo),
     restaurant_repo: RestaurantRepository = Depends(get_restaurant_repo),
+    confirmation_repo: ConfirmationRepository = Depends(get_confirmation_repo),
 ) -> CartService:
-    return CartService(cart_repo, restaurant_repo)
+    return CartService(
+        cart_repo,
+        restaurant_repo,
+        confirmation_repo=confirmation_repo,
+    )
+
+
+def get_confirmation_service(
+    confirmation_repo: ConfirmationRepository = Depends(get_confirmation_repo),
+    cart_service: CartService = Depends(get_cart_service),
+    restaurant_repo: RestaurantRepository = Depends(get_restaurant_repo),
+) -> ConfirmationService:
+    return ConfirmationService(confirmation_repo, cart_service, restaurant_repo)
+
+
+def get_order_service(
+    order_repo: OrderRepository = Depends(get_order_repo),
+    event_bus: EventBus = Depends(get_event_bus),
+) -> OrderService:
+    return OrderService(order_repo, event_bus=event_bus)
 
 
 def extract_bearer_token(authorization: str | None) -> str:

@@ -10,9 +10,29 @@ from pydantic import BaseModel, Field
 class AddCartItemRequest(BaseModel):
     restaurant_id: str = Field(min_length=1)
     dish_id: str = Field(min_length=1)
-    quantity: int = Field(default=1, ge=0, le=50)
-    mode: Literal["increment", "set"] = "increment"
+    quantity: int = Field(
+        default=1,
+        ge=0,
+        le=50,
+        description=(
+            "Non-negative quantity (0..50). Negative quantities are forbidden. "
+            "To reduce quantity (e.g. 2 -> 1), pass quantity=1 with mode='set'. "
+            "To remove an item completely, pass quantity=0 with mode='set'."
+        ),
+    )
+    mode: Literal["increment", "set"] = Field(
+        default="increment",
+        description="'increment' adds quantity to existing count; 'set' sets exact count (0 removes).",
+    )
     clear_other_restaurant: bool = False
+
+
+class PatchCartItemRequest(BaseModel):
+    quantity: int = Field(
+        ge=0,
+        le=50,
+        description="Exact target quantity (0 removes the item from the cart).",
+    )
 
 
 class CartItemOut(BaseModel):

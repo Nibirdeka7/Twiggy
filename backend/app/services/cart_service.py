@@ -2,13 +2,81 @@
 
 from __future__ import annotations
 
+import uuid
+from typing import Any
+
+from psycopg.errors import InvalidTextRepresentation
+
 from app.core.exceptions import DomainError
 from app.guardrails.engine import GuardrailEngine
 from app.repositories.cart_repo import CartRepository
+from app.repositories.confirmation_repo import ConfirmationRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.cart import CartItemOut, CartOut
 from app.services.eta_service import delivery_fee_inr, haversine_km, travel_minutes
+
+
+def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
+    item_rows = [r for r in rows if r.get("item_id") is not None]
+    if not item_rows:
+        return CartOut(
+            is_empty=True,
+            user_budget_inr=user.default_budget,
+            over_budget=False,
+        )
+
+    header = item_rows[0]
+    items: list[CartItemOut] = []
+    subtotal = 0
+    max_prep = 0
+    for row in item_rows:
+        unit_price = int(row["unit_price_inr"])
+        qty = int(row["quantity"])
+        line_total = unit_price * qty
+        subtotal += line_total
+        max_prep = max(max_prep, int(row["prep_minutes"]))
+        items.append(
+            CartItemOut(
+                item_id=str(row["item_id"]),
+                dish_id=row["dish_id"],
+                dish_name=row["dish_name"],
+                veg_type=row["veg_type"],
+                jain_friendly=bool(row["jain_friendly"]),
+                spice_level=int(row["spice_level"]),
+                allergens=list(row.get("allergens") or []),
+                unit_price_inr=unit_price,
+                quantity=qty,
+                line_total_inr=line_total,
+                prep_minutes=int(row["prep_minutes"]),
+            )
+        )
+
+    dist_km = 0.0
+    eta: int | None = None
+    if header.get("restaurant_lat") is not None and header.get("restaurant_lng") is not None:
+        dist_km = haversine_km(
+            user.lat,
+            user.lng,
+            float(header["restaurant_lat"]),
+            float(header["restaurant_lng"]),
+        )
+        eta = max_prep + travel_minutes(dist_km)
+
+    fee = delivery_fee_inr(subtotal, dist_km)
+    total = subtotal + fee
+    return CartOut(
+        is_empty=False,
+        restaurant_id=header.get("restaurant_id"),
+        restaurant_name=header.get("restaurant_name"),
+        items=items,
+        subtotal_inr=subtotal,
+        delivery_fee_inr=fee,
+        total_inr=total,
+        user_budget_inr=user.default_budget,
+        over_budget=total > user.default_budget,
+        eta_mins=eta,
+    )
 
 
 class CartService:
@@ -17,71 +85,27 @@ class CartService:
         cart_repo: CartRepository,
         restaurant_repo: RestaurantRepository,
         guardrails: GuardrailEngine | None = None,
+        confirmation_repo: ConfirmationRepository | None = None,
     ) -> None:
         self._cart_repo = cart_repo
         self._restaurant_repo = restaurant_repo
         self._guardrails = guardrails or GuardrailEngine()
+        self._confirmation_repo = confirmation_repo
+
+    async def _invalidate_confirmations(self, user_id: str) -> None:
+        if self._confirmation_repo is not None:
+            await self._confirmation_repo.invalidate_active_confirmations(user_id)
 
     async def view_cart(self, user: UserContext) -> CartOut:
-        cart = await self._cart_repo.get_or_create_cart(user.user_id)
-        rows = await self._cart_repo.get_cart_items(str(cart["id"]))
+        rows = await self._cart_repo.get_cart_with_items(user.user_id)
         if not rows:
+            await self._cart_repo.ensure_cart(user.user_id)
             return CartOut(
                 is_empty=True,
                 user_budget_inr=user.default_budget,
                 over_budget=False,
             )
-
-        items: list[CartItemOut] = []
-        subtotal = 0
-        max_prep = 0
-        for row in rows:
-            unit_price = int(row["unit_price_inr"])
-            qty = int(row["quantity"])
-            line_total = unit_price * qty
-            subtotal += line_total
-            max_prep = max(max_prep, int(row["prep_minutes"]))
-            items.append(
-                CartItemOut(
-                    item_id=str(row["item_id"]),
-                    dish_id=row["dish_id"],
-                    dish_name=row["dish_name"],
-                    veg_type=row["veg_type"],
-                    jain_friendly=bool(row["jain_friendly"]),
-                    spice_level=int(row["spice_level"]),
-                    allergens=list(row.get("allergens") or []),
-                    unit_price_inr=unit_price,
-                    quantity=qty,
-                    line_total_inr=line_total,
-                    prep_minutes=int(row["prep_minutes"]),
-                )
-            )
-
-        dist_km = 0.0
-        eta: int | None = None
-        if cart.get("restaurant_lat") is not None and cart.get("restaurant_lng") is not None:
-            dist_km = haversine_km(
-                user.lat,
-                user.lng,
-                float(cart["restaurant_lat"]),
-                float(cart["restaurant_lng"]),
-            )
-            eta = max_prep + travel_minutes(dist_km)
-
-        fee = delivery_fee_inr(subtotal, dist_km)
-        total = subtotal + fee
-        return CartOut(
-            is_empty=False,
-            restaurant_id=cart.get("restaurant_id"),
-            restaurant_name=cart.get("restaurant_name"),
-            items=items,
-            subtotal_inr=subtotal,
-            delivery_fee_inr=fee,
-            total_inr=total,
-            user_budget_inr=user.default_budget,
-            over_budget=total > user.default_budget,
-            eta_mins=eta,
-        )
+        return _build_cart_out(user, rows)
 
     async def add_to_cart(
         self,
@@ -100,22 +124,27 @@ class CartService:
         if mode == "increment" and quantity == 0:
             raise DomainError("INVALID_QUANTITY", "quantity must be >= 1 when mode='increment'.", status_code=422)
 
-        cart = await self._cart_repo.get_or_create_cart(user.user_id)
-        cart_id = str(cart["id"])
+        # Single DB round-trip fetching cart + current restaurant + target restaurant + target dish.
+        target = await self._cart_repo.get_cart_and_target(
+            user_id=user.user_id,
+            restaurant_id=restaurant_id,
+            dish_id=dish_id,
+        )
+        cart_id = str(target["cart_id"]) if target.get("cart_id") else await self._cart_repo.ensure_cart(user.user_id)
 
         # Removal path bypasses restaurant/dish guardrails so users can always remove items.
         if mode == "set" and quantity == 0:
-            await self._cart_repo.upsert_item(
+            await self._cart_repo.upsert_item_atomic(
                 cart_id=cart_id,
-                restaurant_id=cart.get("restaurant_id") or restaurant_id,
+                restaurant_id=target.get("current_restaurant_id") or restaurant_id,
                 dish_id=dish_id,
                 quantity=0,
                 mode="set",
             )
+            await self._invalidate_confirmations(user.user_id)
             return await self.view_cart(user)
 
-        restaurant = await self._restaurant_repo.get_restaurant(restaurant_id)
-        if not restaurant:
+        if not target.get("target_restaurant_id"):
             raise DomainError(
                 code="RESTAURANT_NOT_FOUND",
                 message=f"Restaurant '{restaurant_id}' not found.",
@@ -123,15 +152,14 @@ class CartService:
             )
 
         open_v = self._guardrails.check_restaurant_is_open(
-            is_open=bool(restaurant["is_open"]),
-            restaurant_id=restaurant["id"],
-            restaurant_name=restaurant["name"],
+            is_open=bool(target["target_restaurant_is_open"]),
+            restaurant_id=target["target_restaurant_id"],
+            restaurant_name=target["target_restaurant_name"],
         )
         if open_v is not None:
             raise DomainError(open_v.code, open_v.message, status_code=422, details=open_v.details)
 
-        dish = await self._restaurant_repo.get_dish(dish_id)
-        if not dish or dish["restaurant_id"] != restaurant_id:
+        if not target.get("target_dish_id"):
             raise DomainError(
                 code="DISH_NOT_FOUND",
                 message=f"Dish '{dish_id}' not found at restaurant '{restaurant_id}'.",
@@ -141,37 +169,66 @@ class CartService:
         dish_v = self._guardrails.check_dish_allowed(
             user_diet=user.diet,
             user_allergens=user.allergens,
-            dish_id=dish["id"],
-            dish_name=dish["name"],
-            dish_veg_type=dish["veg_type"],
-            jain_friendly=bool(dish["jain_friendly"]),
-            dish_allergens=list(dish.get("allergens") or []),
+            dish_id=target["target_dish_id"],
+            dish_name=target["target_dish_name"],
+            dish_veg_type=target["veg_type"],
+            jain_friendly=bool(target["jain_friendly"]),
+            dish_allergens=list(target.get("allergens") or []),
         )
         if dish_v is not None:
             raise DomainError(dish_v.code, dish_v.message, status_code=422, details=dish_v.details)
 
-        existing_rest_id = cart.get("restaurant_id")
-        if existing_rest_id and existing_rest_id != restaurant_id:
-            if not clear_other_restaurant:
-                raise DomainError(
-                    code="CART_RESTAURANT_CONFLICT",
-                    message=(
-                        f"Your cart already has items from '{cart.get('restaurant_name') or existing_rest_id}'. "
-                        "Pass clear_other_restaurant=true to switch restaurants."
-                    ),
-                    status_code=409,
-                    details={
-                        "current_restaurant_id": existing_rest_id,
-                        "requested_restaurant_id": restaurant_id,
-                    },
-                )
-            await self._cart_repo.clear_cart_and_set_restaurant(cart_id, restaurant_id)
+        existing_rest_id = target.get("current_restaurant_id")
+        switching_restaurant = bool(existing_rest_id and existing_rest_id != restaurant_id)
+        if switching_restaurant and not clear_other_restaurant:
+            raise DomainError(
+                code="CART_RESTAURANT_CONFLICT",
+                message=(
+                    f"Your cart already has items from '{target.get('current_restaurant_name') or existing_rest_id}'. "
+                    "Pass clear_other_restaurant=true to switch restaurants."
+                ),
+                status_code=409,
+                details={
+                    "current_restaurant_id": existing_rest_id,
+                    "requested_restaurant_id": restaurant_id,
+                },
+            )
 
-        await self._cart_repo.upsert_item(
+        await self._cart_repo.upsert_item_atomic(
             cart_id=cart_id,
             restaurant_id=restaurant_id,
             dish_id=dish_id,
             quantity=quantity,
             mode=mode,
+            clear_other_restaurant=switching_restaurant and clear_other_restaurant,
         )
+        await self._invalidate_confirmations(user.user_id)
         return await self.view_cart(user)
+
+    async def update_item_quantity(
+        self,
+        user: UserContext,
+        *,
+        item_id: str,
+        quantity: int,
+    ) -> CartOut:
+        try:
+            parsed_id = str(uuid.UUID(str(item_id)))
+        except ValueError as exc:
+            raise DomainError("CART_ITEM_NOT_FOUND", f"Cart item '{item_id}' not found.", status_code=404) from exc
+        try:
+            item = await self._cart_repo.get_item_for_user(item_id=parsed_id, user_id=user.user_id)
+        except InvalidTextRepresentation as exc:
+            raise DomainError("CART_ITEM_NOT_FOUND", f"Cart item '{item_id}' not found.", status_code=404) from exc
+        if not item or not item.get("restaurant_id"):
+            raise DomainError("CART_ITEM_NOT_FOUND", f"Cart item '{item_id}' not found.", status_code=404)
+        return await self.add_to_cart(
+            user,
+            restaurant_id=item["restaurant_id"],
+            dish_id=item["dish_id"],
+            quantity=quantity,
+            mode="set",
+        )
+
+    async def remove_item(self, user: UserContext, *, item_id: str) -> CartOut:
+        return await self.update_item_quantity(user, item_id=item_id, quantity=0)

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from psycopg_pool import PoolTimeout
+
+logger = logging.getLogger("twiggy.errors")
 
 
 class DomainError(Exception):
@@ -50,3 +55,21 @@ def register_exception_handlers(app: FastAPI) -> None:
                 }
             },
         )
+
+    async def _db_unavailable_handler(_request: Request, exc: Exception) -> JSONResponse:
+        request_id = f"req_{uuid.uuid4().hex[:8]}"
+        logger.warning("Database unavailable (request_id=%s): %s", request_id, exc)
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "code": "DATABASE_UNAVAILABLE",
+                    "message": "Database temporarily unavailable. Please retry shortly.",
+                    "details": {},
+                    "request_id": request_id,
+                }
+            },
+        )
+
+    app.add_exception_handler(PoolTimeout, _db_unavailable_handler)
+    app.add_exception_handler(psycopg.OperationalError, _db_unavailable_handler)

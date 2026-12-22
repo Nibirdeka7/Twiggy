@@ -1,96 +1,98 @@
-"""Plain JSON chat endpoint (POST /api/chat) backed by LangGraph + MCP client."""
+"""SSE streaming chat endpoint (POST /api/chat) and history endpoint (GET /api/chat/{id})."""
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
+import asyncio
+import json
 
 from fastapi import APIRouter, Depends
-from langchain_core.messages import AIMessage, HumanMessage
+from fastapi.responses import StreamingResponse
 
-from app.agent.client.mcp_client import list_mcp_tools
-from app.agent.graph import genie_graph
-from app.api.deps import get_bearer_token, get_cart_service, get_current_user
-from app.core.exceptions import DomainError
+from app.agent.runner import run_genie_sse
+from app.api.deps import (
+    get_bearer_token,
+    get_cart_service,
+    get_chat_repo,
+    get_current_user,
+    get_order_service,
+)
+from app.repositories.chat_repo import ChatRepository
 from app.schemas.auth import UserContext
-from app.schemas.chat import ChatRequest, ChatResponse, ToolCallTrace
+from app.schemas.chat import ChatRequest, ConversationOut, MessageOut
 from app.services.cart_service import CartService
+from app.services.order_service import OrderService
 
-router = APIRouter(prefix="/api", tags=["chat"])
-
-
-def _extract_reply_text(content: Any) -> str:
-    if isinstance(content, str):
-        return content.strip()
-    if isinstance(content, list):
-        parts: list[str] = []
-        for block in content:
-            if isinstance(block, str):
-                parts.append(block)
-            elif isinstance(block, dict) and block.get("type") == "text":
-                parts.append(str(block.get("text", "")))
-        return "\n".join(p for p in parts if p).strip()
-    return str(content).strip()
+router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 
-@router.post("/chat", response_model=ChatResponse)
-async def chat(
+def _format_sse(event_name: str, data: dict) -> str:
+    return f"event: {event_name}\ndata: {json.dumps(data, default=str)}\n\n"
+
+
+@router.post("")
+async def chat_stream(
     body: ChatRequest,
     user: UserContext = Depends(get_current_user),
     bearer_token: str = Depends(get_bearer_token),
+    chat_repo: ChatRepository = Depends(get_chat_repo),
     cart_service: CartService = Depends(get_cart_service),
-) -> ChatResponse:
-    conversation_id = body.conversation_id or str(uuid.uuid4())
-    initial_cart = await cart_service.view_cart(user)
+    order_service: OrderService = Depends(get_order_service),
+) -> StreamingResponse:
+    # Validate ownership & ensure conversation before opening the SSE stream.
+    conv_id = await chat_repo.ensure_conversation(
+        user_id=user.user_id,
+        conversation_id=body.conversation_id,
+        title=body.message[:60],
+    )
 
-    try:
-        mcp_tools = await list_mcp_tools(bearer_token)
-    except Exception as exc:  # noqa: BLE001
-        raise DomainError(
-            code="MCP_CONNECTION_FAILED",
-            message=f"Failed to connect to internal MCP server: {exc}",
-            status_code=502,
-        ) from exc
+    async def event_generator():
+        try:
+            async for event_name, payload in run_genie_sse(
+                user=user,
+                bearer_token=bearer_token,
+                message=body.message,
+                conversation_id=conv_id,
+                chat_repo=chat_repo,
+                cart_service=cart_service,
+                order_service=order_service,
+            ):
+                yield _format_sse(event_name, payload)
+        except asyncio.CancelledError:
+            return
 
-    config = {
-        "configurable": {
-            "thread_id": conversation_id,
-            "bearer_token": bearer_token,
-            "user_profile": user.model_dump(),
-            "cart_snapshot": initial_cart.model_dump(),
-            "mcp_tools": mcp_tools,
-        }
-    }
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
-    try:
-        result = await genie_graph.ainvoke(
-            {"messages": [HumanMessage(content=body.message)]},
-            config=config,
-        )
-    except Exception as exc:  # noqa: BLE001
-        raise DomainError(
-            code="AGENT_ERROR",
-            message=f"Genie failed to respond: {exc}",
-            status_code=502,
-        ) from exc
 
-    messages = result.get("messages") or []
-    reply = ""
-    for msg in reversed(messages):
-        if isinstance(msg, AIMessage):
-            text = _extract_reply_text(msg.content)
-            if text:
-                reply = text
-                break
-    if not reply:
-        reply = "I hit the tool step limit before finishing. Please try refining your request."
-
-    traces = [ToolCallTrace(**t) for t in (result.get("turn_tool_traces") or [])]
-    updated_cart = await cart_service.view_cart(user)
-
-    return ChatResponse(
+@router.get("/{conversation_id}", response_model=ConversationOut)
+async def get_conversation(
+    conversation_id: str,
+    user: UserContext = Depends(get_current_user),
+    chat_repo: ChatRepository = Depends(get_chat_repo),
+) -> ConversationOut:
+    conv, rows = await chat_repo.get_conversation_with_messages(
         conversation_id=conversation_id,
-        reply=reply,
-        tool_calls=traces,
-        cart=updated_cart,
+        user_id=user.user_id,
+    )
+    return ConversationOut(
+        conversation_id=str(conv["id"]),
+        title=conv["title"],
+        messages=[
+            MessageOut(
+                id=str(r["id"]),
+                role=r["role"],
+                content=r["content"],
+                tool_traces=list(r.get("tool_traces") or []),
+                usage_meta=dict(r.get("usage_meta") or {}),
+                created_at=r["created_at"],
+            )
+            for r in rows
+        ],
     )

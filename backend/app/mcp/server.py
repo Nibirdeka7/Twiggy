@@ -1,8 +1,10 @@
-"""MCPServer (mcp v2) stateless Streamable HTTP server exposing the 4 v0.1 commerce tools."""
+"""MCPServer (mcp v2) stateless Streamable HTTP server exposing all 8 commerce tools."""
 
 from __future__ import annotations
 
 import json
+import logging
+import time
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -13,10 +15,16 @@ from app.db.pool import get_pool
 from app.guardrails.injection import wrap_untrusted_catalog_data
 from app.mcp.auth import MCPAuthMiddleware, get_mcp_user
 from app.repositories.cart_repo import CartRepository
+from app.repositories.confirmation_repo import ConfirmationRepository
+from app.repositories.order_repo import OrderRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.services.cart_service import CartService
+from app.services.confirmation_service import ConfirmationService
+from app.services.event_bus import get_event_bus
+from app.services.order_service import OrderService
 from app.services.restaurant_service import RestaurantService
 
+perf_logger = logging.getLogger("twiggy.perf")
 mcp = MCPServer("twiggy-genie")
 
 
@@ -26,7 +34,24 @@ def _restaurant_service() -> RestaurantService:
 
 def _cart_service() -> CartService:
     pool = get_pool()
-    return CartService(CartRepository(pool), RestaurantRepository(pool))
+    return CartService(
+        CartRepository(pool),
+        RestaurantRepository(pool),
+        confirmation_repo=ConfirmationRepository(pool),
+    )
+
+
+def _confirmation_service() -> ConfirmationService:
+    pool = get_pool()
+    return ConfirmationService(
+        ConfirmationRepository(pool),
+        _cart_service(),
+        RestaurantRepository(pool),
+    )
+
+
+def _order_service() -> OrderService:
+    return OrderService(OrderRepository(get_pool()), event_bus=get_event_bus())
 
 
 def _raise_tool_error(exc: DomainError) -> None:
@@ -45,8 +70,20 @@ async def search_restaurants(
     sort_by: str = "eta",
     limit: int = 8,
 ) -> dict[str, Any]:
-    """Search open restaurants in the authenticated user's city with safe matching dishes."""
+    """Search open restaurants in the user's city with safe matching dishes.
+
+    Mapping guidance:
+    - Do NOT pass mood/taste words like 'chatpata', 'masaledar', 'teekha', 'spicy',
+      'tangy', or 'tasty' into `query` (it only does text matching on names/dishes).
+    - Map Hinglish/mood terms to structured filters instead:
+      * 'chatpata'/'tangy' -> min_spice=2 (optionally cuisine='Street Food' if snacks/chaat asked, else leave cuisine unset)
+      * 'masaledar'/'teekha'/'spicy'/'mirchi' -> min_spice=3 (leave cuisine unset unless explicitly requested)
+      * 'fast food'/'snacks'/'chaat' -> cuisine='Street Food'
+    - Always trust the returned `cuisine` field rather than synthetic restaurant names
+      (e.g. 'Biryani Express 31' may actually have cuisine='Desserts').
+    """
     user = get_mcp_user()
+    started = time.perf_counter()
     result = await _restaurant_service().search_restaurants(
         user,
         query=query,
@@ -59,6 +96,9 @@ async def search_restaurants(
         sort_by=sort_by,
         limit=limit,
     )
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info("[perf] mcp_server tool=search_restaurants db_ms=%d count=%d", db_ms, result.count)
+
     payload = result.model_dump()
     for r in payload["restaurants"]:
         r["description_sanitized"] = wrap_untrusted_catalog_data(r["description_sanitized"])
@@ -76,6 +116,7 @@ async def get_menu(
 ) -> dict[str, Any]:
     """Fetch a restaurant's menu filtered by the user's diet and allergens. Always use dish.id."""
     user = get_mcp_user()
+    started = time.perf_counter()
     try:
         result = await _restaurant_service().get_menu(
             user,
@@ -87,7 +128,12 @@ async def get_menu(
             include_blocked=include_blocked,
         )
     except DomainError as exc:
+        db_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info("[perf] mcp_server tool=get_menu db_ms=%d error=%s", db_ms, exc.code)
         _raise_tool_error(exc)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info("[perf] mcp_server tool=get_menu db_ms=%d dishes=%d", db_ms, len(result.safe_dishes))
+
     payload = result.model_dump()
     payload["restaurant"]["description_sanitized"] = wrap_untrusted_catalog_data(
         payload["restaurant"]["description_sanitized"]
@@ -103,8 +149,16 @@ async def add_to_cart(
     mode: str = "increment",
     clear_other_restaurant: bool = False,
 ) -> dict[str, Any]:
-    """Add, update, or remove (quantity=0, mode='set') a dish in the authenticated user's cart."""
+    """Add, update, or remove a dish in the authenticated user's cart.
+
+    Rules:
+    - Negative quantities are strictly forbidden (valid range: 0..50).
+    - To reduce quantity (e.g. from 2 down to 1), pass quantity=1 and mode="set".
+    - To remove an item completely, pass quantity=0 and mode="set".
+    - Any cart mutation invalidates previously generated order confirmations.
+    """
     user = get_mcp_user()
+    started = time.perf_counter()
     try:
         cart = await _cart_service().add_to_cart(
             user,
@@ -115,7 +169,11 @@ async def add_to_cart(
             clear_other_restaurant=clear_other_restaurant,
         )
     except DomainError as exc:
+        db_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info("[perf] mcp_server tool=add_to_cart db_ms=%d error=%s", db_ms, exc.code)
         _raise_tool_error(exc)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info("[perf] mcp_server tool=add_to_cart db_ms=%d items=%d", db_ms, len(cart.items))
     return {"status": "UPDATED", "cart": cart.model_dump()}
 
 
@@ -123,8 +181,100 @@ async def add_to_cart(
 async def view_cart() -> dict[str, Any]:
     """View the authenticated user's live cart, subtotal, delivery fee, total, and ETA."""
     user = get_mcp_user()
+    started = time.perf_counter()
     cart = await _cart_service().view_cart(user)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info("[perf] mcp_server tool=view_cart db_ms=%d items=%d", db_ms, len(cart.items))
     return cart.model_dump()
+
+
+@mcp.tool()
+async def preview_order(delivery_address: str | None = None) -> dict[str, Any]:
+    """Validate the live cart and mint a 5-minute single-use confirmation_id before placing an order."""
+    user = get_mcp_user()
+    started = time.perf_counter()
+    try:
+        preview = await _confirmation_service().preview_order(
+            user,
+            delivery_address=delivery_address,
+        )
+    except DomainError as exc:
+        db_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info("[perf] mcp_server tool=preview_order db_ms=%d error=%s", db_ms, exc.code)
+        _raise_tool_error(exc)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info(
+        "[perf] mcp_server tool=preview_order db_ms=%d total=%d high_value=%s",
+        db_ms,
+        preview.total_inr,
+        preview.requires_high_value_reconfirm,
+    )
+    return preview.model_dump(mode="json")
+
+
+@mcp.tool()
+async def place_order(
+    confirmation_id: str,
+    confirm_high_value: bool = False,
+) -> dict[str, Any]:
+    """Atomically place an order using a valid confirmation_id from preview_order.
+
+    Orders with total_inr > 2000 require confirm_high_value=True after explicit user confirmation.
+    """
+    user = get_mcp_user()
+    started = time.perf_counter()
+    try:
+        order = await _order_service().place_order(
+            user,
+            confirmation_id=confirmation_id,
+            confirm_high_value=confirm_high_value,
+        )
+    except DomainError as exc:
+        db_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info("[perf] mcp_server tool=place_order db_ms=%d error=%s", db_ms, exc.code)
+        _raise_tool_error(exc)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info(
+        "[perf] mcp_server tool=place_order db_ms=%d order_id=%s",
+        db_ms,
+        order.order_id,
+    )
+    return order.model_dump(mode="json")
+
+
+@mcp.tool()
+async def track_order(order_id: str) -> dict[str, Any]:
+    """Track an order belonging to the authenticated user, returning status, timeline, and remaining ETA."""
+    user = get_mcp_user()
+    started = time.perf_counter()
+    try:
+        tracked = await _order_service().track_order(user, order_id)
+    except DomainError as exc:
+        db_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info("[perf] mcp_server tool=track_order db_ms=%d error=%s", db_ms, exc.code)
+        _raise_tool_error(exc)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info("[perf] mcp_server tool=track_order db_ms=%d status=%s", db_ms, tracked.status)
+    return tracked.model_dump(mode="json")
+
+
+@mcp.tool()
+async def cancel_order(
+    order_id: str,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    """Cancel an order belonging to the authenticated user (allowed ONLY while PLACED or ACCEPTED)."""
+    user = get_mcp_user()
+    started = time.perf_counter()
+    try:
+        cancelled = await _order_service().cancel_order(user, order_id, reason=reason)
+    except DomainError as exc:
+        db_ms = int((time.perf_counter() - started) * 1000)
+        perf_logger.info("[perf] mcp_server tool=cancel_order db_ms=%d error=%s", db_ms, exc.code)
+        _raise_tool_error(exc)
+    db_ms = int((time.perf_counter() - started) * 1000)
+    perf_logger.info("[perf] mcp_server tool=cancel_order db_ms=%d status=%s", db_ms, cancelled.status)
+    return cancelled.model_dump(mode="json")
 
 
 def create_mcp_asgi_app() -> MCPAuthMiddleware:

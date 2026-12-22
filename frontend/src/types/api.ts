@@ -19,6 +19,11 @@ export interface AuthResponse {
   user: UserContext;
 }
 
+export interface EvalTokenResponse {
+  token: string;
+  user_id: string;
+}
+
 export interface SignupPayload {
   name: string;
   email: string;
@@ -31,6 +36,14 @@ export interface SignupPayload {
 export interface LoginPayload {
   email: string;
   password: string;
+}
+
+export interface ProfilePatchPayload {
+  city?: string;
+  address?: string;
+  diet?: DietType;
+  allergens?: string[];
+  default_budget?: number;
 }
 
 export interface CartItemOut {
@@ -60,18 +73,85 @@ export interface CartOut {
   eta_mins: number | null;
 }
 
+export interface OrderItemOut {
+  dish_id: string;
+  dish_name: string;
+  unit_price_inr: number;
+  quantity: number;
+  line_total_inr: number;
+}
+
+export interface OrderEventOut {
+  status: string;
+  note: string;
+  timestamp: string;
+}
+
+export interface OrderOut {
+  order_id: string;
+  status: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  items: OrderItemOut[];
+  subtotal_inr: number;
+  delivery_fee_inr: number;
+  total_inr: number;
+  eta_mins: number;
+  delivery_address: string;
+  placed_at: string;
+  updated_at: string;
+}
+
+export interface OrderListOut {
+  items: OrderOut[];
+  total: number;
+}
+
+export interface TrackOrderOut extends OrderOut {
+  remaining_eta_mins: number;
+  timeline: OrderEventOut[];
+}
+
+export interface OrderPreviewOut {
+  confirmation_id: string;
+  expires_at: string;
+  cart_hash: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  items: CartItemOut[];
+  subtotal_inr: number;
+  delivery_fee_inr: number;
+  total_inr: number;
+  eta_mins: number;
+  user_budget_inr: number;
+  over_budget: boolean;
+  delivery_address: string;
+  requires_high_value_reconfirm: boolean;
+  warning: string | null;
+}
+
+export interface CancelOrderOut {
+  order_id: string;
+  status: string;
+  restaurant_name: string;
+  cancelled_at: string;
+  note: string;
+}
+
 export interface ToolCallTrace {
   name: string;
   args: Record<string, unknown>;
   status: string;
   latency_ms: number;
+  injections_sanitized?: number;
+  error?: string | null;
 }
 
-export interface ChatResponse {
-  conversation_id: string;
-  reply: string;
-  tool_calls: ToolCallTrace[];
-  cart: CartOut;
+export interface UsageMeta {
+  input_tokens?: number;
+  output_tokens?: number;
+  est_cost_usd?: number;
+  injections_sanitized?: number;
 }
 
 export interface ChatMessage {
@@ -79,4 +159,7 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   tool_calls?: ToolCallTrace[];
+  preview?: OrderPreviewOut | null;
+  usage?: UsageMeta | null;
+  isStreaming?: boolean;
 }
