@@ -20,7 +20,7 @@ from app.schemas.order import (
     OrderOut,
     TrackOrderOut,
 )
-from app.services.confirmation_service import compute_cart_hash
+from app.services.confirmation_service import compute_cart_hash, resolve_checkout_item_policy
 from app.services.event_bus import EventBus, get_event_bus
 
 
@@ -43,6 +43,7 @@ def _to_order_items(rows: list[dict[str, Any]]) -> list[OrderItemOut]:
             unit_price_inr=int(r["unit_price_inr"]),
             quantity=int(r["quantity"]),
             line_total_inr=int(r["unit_price_inr"]) * int(r["quantity"]),
+            added_by_name=r.get("added_by_name"),
         )
         for r in rows
     ]
@@ -98,6 +99,7 @@ class OrderService:
             conf: dict[str, Any],
             cart_items: list[dict[str, Any]],
             restaurant: dict[str, Any],
+            group_ctx: dict[str, Any] | None = None,
         ) -> None:
             open_v = self._guardrails.check_restaurant_is_open(
                 is_open=bool(restaurant["is_open"]),
@@ -108,9 +110,15 @@ class OrderService:
                 raise DomainError(open_v.code, open_v.message, status_code=422, details=open_v.details)
 
             for item in cart_items:
+                eff_diet, eff_allergens = resolve_checkout_item_policy(
+                    host_diet=user.diet,
+                    host_allergens=user.allergens,
+                    added_by_name=item.get("added_by_name"),
+                    group_ctx=group_ctx,
+                )
                 dish_v = self._guardrails.check_dish_allowed(
-                    user_diet=user.diet,
-                    user_allergens=user.allergens,
+                    user_diet=eff_diet,
+                    user_allergens=eff_allergens,
                     dish_id=item["dish_id"],
                     dish_name=item["dish_name"],
                     dish_veg_type=item["veg_type"],

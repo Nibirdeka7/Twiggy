@@ -193,3 +193,35 @@ async def test_post_tool_sync_memory_injection_and_sse() -> None:
     event_names = [e for e, _ in emitted]
     assert "tool_end" in event_names
     assert "preview_ready" in event_names
+
+
+@pytest.mark.asyncio
+async def test_post_tool_sync_preserves_confirmation_when_preview_repeats_unchanged_cart() -> None:
+    state = {
+        "active_confirmation_id": "conf_old",
+        "preview_cart_hash": "hash_abc",
+        "awaiting_confirmation": True,
+        "requires_high_value_reconfirm": True,
+        "user_confirmed_preview": True,
+        "user_confirmed_high_value": False,
+        "last_tool_messages": [
+            {
+                "name": "preview_order",
+                "args": {},
+                "status": "ok",
+                "latency_ms": 50,
+                "content": json.dumps(
+                    {
+                        "confirmation_id": "conf_new",
+                        "cart_hash": "hash_abc",
+                        "total_inr": 3465,
+                        "requires_high_value_reconfirm": True,
+                    }
+                ),
+            }
+        ],
+    }
+    updates = await post_tool_sync(state, {"configurable": {}})
+    assert updates["active_confirmation_id"] == "conf_new"
+    assert "user_confirmed_preview" not in updates
+    assert "user_confirmed_high_value" not in updates

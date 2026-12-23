@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routers import auth, cart, chat, health, orders, users
+from app.api.routers import auth, cart, chat, group, health, orders, recommendations, users
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.db.pool import close_pool, open_pool
@@ -41,8 +41,8 @@ async def lifespan(_app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="Twiggy Genie API (v0.2)",
-        version="0.2.0",
+        title="Twiggy Genie API (v0.5)",
+        version="0.5.0",
         lifespan=lifespan,
     )
 
@@ -70,6 +70,8 @@ def create_app() -> FastAPI:
     app.include_router(cart.router)
     app.include_router(orders.router)
     app.include_router(chat.router)
+    app.include_router(recommendations.router)
+    app.include_router(group.router)
 
     # Mount FastMCP LAST at "/" so internal /mcp route resolves cleanly at /mcp
     app.mount("/", create_mcp_asgi_app())

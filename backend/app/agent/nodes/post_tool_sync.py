@@ -25,6 +25,11 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
     last_results = list(state.get("last_tool_messages") or [])
     traces = list(state.get("turn_tool_traces") or [])
     injections_total = int(state.get("turn_injections_sanitized") or 0)
+    known_safe_dishes: dict[str, list[str]] = {
+        str(rid): list(ids)
+        for rid, ids in (state.get("known_safe_dishes") or {}).items()
+    }
+    known_changed = False
 
     updates: dict[str, Any] = {
         "gate_blocked": False,
@@ -56,28 +61,51 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                     }
                     for r in rests[:8]
                 ]
+                for r in rests:
+                    rid = str(r.get("id") or "")
+                    if not rid:
+                        continue
+                    bucket = known_safe_dishes.setdefault(rid, [])
+                    for sd in r.get("sample_dishes") or []:
+                        did = str(sd.get("id") or "") if isinstance(sd, dict) else ""
+                        if did and did not in bucket:
+                            bucket.append(did)
+                            known_changed = True
             elif name == "get_menu":
                 rest = payload.get("restaurant") or {}
                 inj_count = 1 if rest.get("injection_sanitized") else 0
+                rid = str(rest.get("id") or "")
                 updates["selected_restaurant_id"] = rest.get("id")
                 dishes = payload.get("safe_dishes") or []
+                if rid:
+                    bucket = known_safe_dishes.setdefault(rid, [])
+                    for d in dishes:
+                        if d.get("blocked_reason"):
+                            continue
+                        did = str(d.get("id") or "")
+                        if did and did not in bucket:
+                            bucket.append(did)
+                            known_changed = True
                 updates["last_shown_dishes"] = [
                     {
                         "id": d.get("id"),
+                        "restaurant_id": d.get("restaurant_id") or rid,
                         "name": d.get("name"),
                         "price": d.get("price"),
                         "spice_level": d.get("spice_level"),
                         "veg_type": d.get("veg_type"),
-                        "jain_friendly": d.get("jain_friendly"),
+                        "jain_friendly": bool(d.get("jain_friendly")),
                         "rating": d.get("rating"),
                     }
                     for d in dishes[:15]
+                    if not d.get("blocked_reason")
                 ]
             elif name == "add_to_cart":
                 cart = payload.get("cart")
                 updates["last_added_dish_id"] = args.get("dish_id")
                 updates["active_confirmation_id"] = None
                 updates["preview_total_inr"] = None
+                updates["preview_cart_hash"] = None
                 updates["awaiting_confirmation"] = False
                 updates["requires_high_value_reconfirm"] = False
                 updates["user_confirmed_preview"] = False
@@ -89,14 +117,25 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
             elif name == "view_cart":
                 updates["cart_snapshot"] = payload
             elif name == "preview_order":
+                new_hash = payload.get("cart_hash")
+                cart_mutated_in_loop = "active_confirmation_id" in updates and updates["active_confirmation_id"] is None
+                same_active_cart = (
+                    not cart_mutated_in_loop
+                    and bool(state.get("awaiting_confirmation"))
+                    and bool(state.get("active_confirmation_id"))
+                    and bool(new_hash)
+                    and new_hash == state.get("preview_cart_hash")
+                )
                 updates["active_confirmation_id"] = payload.get("confirmation_id")
                 updates["preview_total_inr"] = payload.get("total_inr")
+                updates["preview_cart_hash"] = new_hash
                 updates["requires_high_value_reconfirm"] = bool(
                     payload.get("requires_high_value_reconfirm")
                 )
                 updates["awaiting_confirmation"] = True
-                updates["user_confirmed_preview"] = False
-                updates["user_confirmed_high_value"] = False
+                if not same_active_cart:
+                    updates["user_confirmed_preview"] = False
+                    updates["user_confirmed_high_value"] = False
                 if sse_emit is not None:
                     sse_emit("preview_ready", payload)
             elif name == "place_order":
@@ -104,6 +143,7 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                 updates["active_order_id"] = order_id
                 updates["active_confirmation_id"] = None
                 updates["preview_total_inr"] = None
+                updates["preview_cart_hash"] = None
                 updates["awaiting_confirmation"] = False
                 updates["requires_high_value_reconfirm"] = False
                 updates["user_confirmed_preview"] = False
@@ -118,6 +158,8 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                     "total_inr": 0,
                     "user_budget_inr": (state.get("user_profile") or {}).get("default_budget", 500),
                     "over_budget": False,
+                    "requires_high_value_reconfirm": False,
+                    "high_value_warning": None,
                     "eta_mins": None,
                 }
                 updates["cart_snapshot"] = empty_cart
@@ -159,4 +201,6 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
 
     updates["turn_tool_traces"] = traces
     updates["turn_injections_sanitized"] = injections_total
+    if known_changed:
+        updates["known_safe_dishes"] = known_safe_dishes
     return updates

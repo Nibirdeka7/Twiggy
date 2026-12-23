@@ -47,10 +47,12 @@ class CartItemOut(BaseModel):
     quantity: int
     line_total_inr: int
     prep_minutes: int
+    added_by_name: str | None = None
 
 
 class CartOut(BaseModel):
     is_empty: bool = True
+    cart_id: str | None = None
     restaurant_id: str | None = None
     restaurant_name: str | None = None
     items: list[CartItemOut] = Field(default_factory=list)
@@ -59,4 +61,6 @@ class CartOut(BaseModel):
     total_inr: int = 0
     user_budget_inr: int = 500
     over_budget: bool = False
+    requires_high_value_reconfirm: bool = False
+    high_value_warning: str | None = None
     eta_mins: int | None = None

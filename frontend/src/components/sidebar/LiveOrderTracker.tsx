@@ -1,7 +1,7 @@
-import { CheckCircle2, Clock, PackageCheck, Truck, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Clock, PackageCheck, Truck, XCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
-import type { TrackOrderOut } from "../../types/api";
+import type { OrderStatusMeta, TrackOrderOut } from "../../types/api";
 
 const STAGES = [
   "PLACED",
@@ -22,20 +22,27 @@ const STAGE_LABELS: Record<string, string> = {
 interface Props {
   orderId: string | null;
   onOrderStatusChange?: () => void;
+  onStatusTransition?: (meta: OrderStatusMeta) => void;
 }
 
-export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props) {
+export default function LiveOrderTracker({
+  orderId,
+  onOrderStatusChange,
+  onStatusTransition,
+}: Props) {
   const [order, setOrder] = useState<TrackOrderOut | null>(null);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [remainingEta, setRemainingEta] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lastReportedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!orderId) {
       setOrder(null);
       setLiveStatus(null);
       setRemainingEta(null);
+      lastReportedRef.current = null;
       return;
     }
 
@@ -50,6 +57,7 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
         setOrder(snap);
         setLiveStatus(snap.status);
         setRemainingEta(snap.remaining_eta_mins);
+        lastReportedRef.current = `${orderId}:${snap.status}`;
       })
       .catch(() => {
         if (mounted) setError("Could not load order details.");
@@ -66,6 +74,19 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
               setLiveStatus(payload.status);
               setOrder((prev) => (prev ? { ...prev, status: payload.status! } : prev));
               onOrderStatusChange?.();
+
+              const key = `${orderId}:${payload.status}`;
+              if (lastReportedRef.current !== key) {
+                lastReportedRef.current = key;
+                onStatusTransition?.({
+                  order_id: orderId,
+                  status: payload.status,
+                  remaining_eta_mins:
+                    typeof payload.remaining_eta_mins === "number"
+                      ? payload.remaining_eta_mins
+                      : undefined,
+                });
+              }
             }
             if (typeof payload.remaining_eta_mins === "number") {
               setRemainingEta(payload.remaining_eta_mins);
@@ -82,7 +103,7 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
       mounted = false;
       controller.abort();
     };
-  }, [orderId, onOrderStatusChange]);
+  }, [orderId, onOrderStatusChange, onStatusTransition]);
 
   async function handleCancel() {
     if (!orderId || cancelling) return;
@@ -93,6 +114,15 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
       setLiveStatus(res.status);
       setOrder((prev) => (prev ? { ...prev, status: res.status } : prev));
       setRemainingEta(0);
+      const key = `${orderId}:${res.status}`;
+      if (lastReportedRef.current !== key) {
+        lastReportedRef.current = key;
+        onStatusTransition?.({
+          order_id: orderId,
+          status: res.status,
+          remaining_eta_mins: 0,
+        });
+      }
       onOrderStatusChange?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to cancel order.");
@@ -104,43 +134,48 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
   const status = liveStatus || order?.status || null;
   const stageIdx = status ? STAGES.indexOf(status as (typeof STAGES)[number]) : -1;
   const canCancel = status === "PLACED" || status === "ACCEPTED";
+  const isPreparingOrLater =
+    status === "PREPARING" || status === "OUT_FOR_DELIVERY";
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4">
-      <div className="flex items-center justify-between mb-3">
+    <div className="rounded-2xl bg-[#FAF8F4]/70 border border-[#E6E1D6] p-4 space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Truck className="w-4 h-4 text-orange-600" />
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-            Live Order Tracker
-          </h2>
+          <Truck className="w-4 h-4 text-[#1F7A4C]" strokeWidth={1.75} />
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#57534E]">
+            Live Order
+          </h3>
         </div>
         {remainingEta !== null && status !== "DELIVERED" && status !== "CANCELLED" && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-orange-700 bg-orange-50 border border-orange-200 px-1.5 py-0.5 rounded-full">
-            <Clock className="w-3 h-3" />
-            {remainingEta}m
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F7A4C] bg-[#ECF7F0] px-2 py-0.5 rounded-full num-tabular">
+            <Clock className="w-3 h-3" />~{remainingEta} min
           </span>
         )}
       </div>
 
       {!orderId || !status ? (
-        <p className="text-xs text-gray-400">
-          Place an order to watch live status updates every 15 seconds.
+        <p className="text-xs text-[#A8A29E] leading-relaxed">
+          No active order right now. Placed orders track live right here.
         </p>
       ) : status === "CANCELLED" ? (
-        <div className="flex items-center gap-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+        <div className="flex items-center gap-2 rounded-xl bg-[#FEF2F2] border border-[#C83232]/25 px-3 py-2.5 text-xs text-[#C83232]">
           <XCircle className="w-4 h-4 shrink-0" />
           <span>Order cancelled{order?.restaurant_name ? ` · ${order.restaurant_name}` : ""}</span>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {order && (
-            <div className="text-xs text-gray-600 flex items-center justify-between">
-              <span className="font-medium text-gray-900 truncate">{order.restaurant_name}</span>
-              <span>₹{order.total_inr}</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-display text-sm font-semibold text-[#1C1917] truncate">
+                {order.restaurant_name}
+              </span>
+              <span className="text-xs font-semibold text-[#1C1917] num-tabular shrink-0">
+                ₹{order.total_inr}
+              </span>
             </div>
           )}
 
-          <ol className="space-y-2">
+          <ol className="space-y-2.5 relative">
             {STAGES.map((st, idx) => {
               const reached = stageIdx >= idx;
               const current = stageIdx === idx;
@@ -148,24 +183,30 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
                 <li key={st} className="flex items-center gap-2.5 text-xs">
                   {reached ? (
                     st === "DELIVERED" ? (
-                      <PackageCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span className="w-4 h-4 rounded-full bg-[#1F7A4C] text-white flex items-center justify-center shrink-0">
+                        <PackageCheck className="w-2.5 h-2.5" />
+                      </span>
                     ) : (
-                      <CheckCircle2
-                        className={`w-4 h-4 shrink-0 ${
-                          current ? "text-orange-600" : "text-emerald-600"
+                      <span
+                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                          current
+                            ? "bg-[#1F7A4C] text-white ring-4 ring-[#ECF7F0]"
+                            : "bg-[#1F7A4C] text-white"
                         }`}
-                      />
+                      >
+                        <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                      </span>
                     )
                   ) : (
-                    <span className="w-4 h-4 rounded-full border-2 border-gray-200 shrink-0" />
+                    <span className="w-4 h-4 rounded-full border border-[#D6CFC2] bg-white shrink-0" />
                   )}
                   <span
                     className={
                       current
-                        ? "font-semibold text-gray-900"
+                        ? "font-semibold text-[#1C1917]"
                         : reached
-                          ? "text-gray-700"
-                          : "text-gray-400"
+                          ? "text-[#57534E]"
+                          : "text-[#A8A29E]"
                     }
                   >
                     {STAGE_LABELS[st]}
@@ -175,22 +216,24 @@ export default function LiveOrderTracker({ orderId, onOrderStatusChange }: Props
             })}
           </ol>
 
-          <button
-            type="button"
-            disabled={!canCancel || cancelling}
-            onClick={handleCancel}
-            className="w-full text-xs font-medium py-1.5 rounded-lg border transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 border-rose-200 text-rose-700 hover:bg-rose-50"
-          >
-            {cancelling
-              ? "Cancelling..."
-              : canCancel
-                ? "Cancel Order"
-                : "Cannot cancel after preparing"}
-          </button>
+          {canCancel ? (
+            <button
+              type="button"
+              disabled={cancelling}
+              onClick={handleCancel}
+              className="w-full text-xs font-medium py-2 rounded-xl border border-[#C83232]/30 bg-white text-[#C83232] hover:bg-[#FEF2F2] disabled:opacity-50 transition cursor-pointer"
+            >
+              {cancelling ? "Cancelling..." : "Cancel Order"}
+            </button>
+          ) : isPreparingOrLater ? (
+            <p className="text-[11px] text-[#A8A29E] text-center pt-0.5">
+              Kitchen is preparing your food
+            </p>
+          ) : null}
         </div>
       )}
 
-      {error && <p className="text-[11px] text-rose-600 mt-2">{error}</p>}
+      {error && <p className="text-[11px] text-[#C83232]">{error}</p>}
     </div>
   );
 }

@@ -9,7 +9,7 @@ from typing import Any
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from psycopg_pool import PoolTimeout
+from psycopg_pool import PoolClosed, PoolTimeout
 
 logger = logging.getLogger("twiggy.errors")
 
@@ -72,4 +72,5 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     app.add_exception_handler(PoolTimeout, _db_unavailable_handler)
+    app.add_exception_handler(PoolClosed, _db_unavailable_handler)
     app.add_exception_handler(psycopg.OperationalError, _db_unavailable_handler)

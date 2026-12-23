@@ -15,6 +15,9 @@ class PreviewOrderRequest(BaseModel):
     delivery_address: str | None = Field(default=None, max_length=300)
 
 
+OrderPreviewItemOut = CartItemOut
+
+
 class OrderPreviewOut(BaseModel):
     confirmation_id: str
     expires_at: datetime
@@ -45,6 +48,7 @@ class OrderItemOut(BaseModel):
     unit_price_inr: int
     quantity: int
     line_total_inr: int
+    added_by_name: str | None = None
 
 
 class OrderEventOut(BaseModel):

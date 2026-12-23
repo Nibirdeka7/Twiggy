@@ -122,6 +122,18 @@ class RestaurantRepository:
             matched.append(r)
         return matched
 
+    async def get_open_cuisines_in_city(self, city: str) -> list[str]:
+        """Return sorted distinct cuisines served by open restaurants in `city` (from warm cache)."""
+        catalog = await self._load_catalog()
+        city_lower = city.strip().lower()
+        return sorted(
+            {
+                r["cuisine"]
+                for r in catalog.restaurants_list
+                if r["is_open"] and r["city"].lower() == city_lower
+            }
+        )
+
     async def get_restaurant(self, restaurant_id: str) -> dict[str, Any] | None:
         catalog = await self._load_catalog()
         return catalog.restaurants_by_id.get(restaurant_id)

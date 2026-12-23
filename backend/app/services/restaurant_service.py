@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
 from app.core.exceptions import DomainError
 from app.guardrails.diet import effective_diet
 from app.guardrails.engine import GuardrailEngine
@@ -10,6 +13,43 @@ from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.restaurant import DishOut, MenuOut, RestaurantOut, SearchRestaurantsOut
 from app.services.eta_service import haversine_km, travel_minutes
+
+_QUERY_STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "near",
+        "food",
+        "dish",
+        "dishes",
+        "meal",
+        "order",
+        "under",
+        "please",
+        "something",
+        "want",
+        "office",
+    }
+)
+
+
+def _query_tokens(query: str) -> list[str]:
+    tokens = re.findall(r"[a-z0-9]+", query.lower())
+    seen: set[str] = set()
+    cleaned: list[str] = []
+    for tok in tokens:
+        if len(tok) < 3 or tok in _QUERY_STOPWORDS:
+            continue
+        # Basic singular normalization for plural food words (e.g. biryanis -> biryani)
+        if len(tok) > 4 and tok.endswith("s") and not tok.endswith("ss"):
+            tok = tok[:-1]
+        if tok not in seen:
+            seen.add(tok)
+            cleaned.append(tok)
+    return cleaned
 
 
 class RestaurantService:
@@ -21,23 +61,18 @@ class RestaurantService:
         self._repo = restaurant_repo
         self._guardrails = guardrails or GuardrailEngine()
 
-    async def search_restaurants(
+    async def _run_search_pass(
         self,
         user: UserContext,
         *,
-        query: str | None = None,
-        cuisine: str | None = None,
-        diet: str | None = None,
-        max_price: int | None = None,
-        min_rating: float | None = None,
-        max_eta_mins: int | None = None,
-        min_spice: int | None = None,
-        sort_by: str = "eta",
-        limit: int = 8,
-    ) -> SearchRestaurantsOut:
-        applied_diet = effective_diet(user.diet, diet)
-        bounded_limit = max(1, min(limit, 30))
-
+        applied_diet: str,
+        query: str | None,
+        cuisine: str | None,
+        max_price: int | None,
+        min_rating: float | None,
+        max_eta_mins: int | None,
+        min_spice: int | None,
+    ) -> list[RestaurantOut]:
         restaurants = await self._repo.search_open_restaurants(
             city=user.city,
             query=query,
@@ -93,6 +128,28 @@ class RestaurantService:
 
             min_prep = min(int(d["prep_minutes"]) for d in safe_matching)
             min_price = min(int(d["price"]) for d in safe_matching)
+            ranked_safe = sorted(
+                safe_matching,
+                key=lambda d: (-float(d["rating"]), int(d["price"]), str(d["id"])),
+            )
+            sample_dishes: list[dict[str, Any]] = []
+            seen_sample_names: set[str] = set()
+            for d in ranked_safe:
+                if d["name"] in seen_sample_names:
+                    continue
+                seen_sample_names.add(d["name"])
+                sample_dishes.append(
+                    {
+                        "id": d["id"],
+                        "name": d["name"],
+                        "price": int(d["price"]),
+                        "spice_level": int(d["spice_level"]),
+                        "jain_friendly": bool(d["jain_friendly"]),
+                    }
+                )
+                if len(sample_dishes) >= 3:
+                    break
+
             results.append(
                 RestaurantOut(
                     id=r["id"],
@@ -107,9 +164,164 @@ class RestaurantService:
                     eta_mins=min_prep + t_mins,
                     matching_safe_dishes_count=len(safe_matching),
                     min_safe_dish_price=min_price,
+                    sample_dishes=sample_dishes,
                     injection_sanitized=was_sanitized,
                 )
             )
+        return results
+
+    async def _inspect_blocked_matches(
+        self,
+        user: UserContext,
+        *,
+        applied_diet: str,
+        query: str,
+    ) -> tuple[list[str], list[str]]:
+        """Check whether `query` matched dishes in `user.city` that were blocked by guardrails."""
+        restaurants = await self._repo.search_open_restaurants(city=user.city, query=query)
+        if not restaurants:
+            return [], []
+        dishes = await self._repo.get_dishes_for_restaurants([r["id"] for r in restaurants])
+        rest_by_id = {r["id"]: r for r in restaurants}
+        q_lower = query.strip().lower()
+
+        blocked_allergens: list[str] = []
+        blocked_diets: list[str] = []
+        for d in dishes:
+            r = rest_by_id.get(d["restaurant_id"])
+            if not r:
+                continue
+            if (
+                q_lower not in d["name"].lower()
+                and q_lower not in r["name"].lower()
+                and q_lower not in r["cuisine"].lower()
+            ):
+                continue
+            v = self._guardrails.check_dish_allowed(
+                user_diet=applied_diet,
+                user_allergens=user.allergens,
+                dish_id=d["id"],
+                dish_name=d["name"],
+                dish_veg_type=d["veg_type"],
+                jain_friendly=bool(d["jain_friendly"]),
+                dish_allergens=list(d.get("allergens") or []),
+            )
+            if v is not None:
+                if v.code == "GUARDRAIL_ALLERGEN_CONFLICT":
+                    alg = str(v.details.get("allergen") or "")
+                    if alg and alg not in blocked_allergens:
+                        blocked_allergens.append(alg)
+                elif v.code == "GUARDRAIL_DIET_VIOLATION":
+                    ud = str(v.details.get("user_diet") or applied_diet)
+                    if ud and ud not in blocked_diets:
+                        blocked_diets.append(ud)
+        return blocked_allergens, blocked_diets
+
+    async def search_restaurants(
+        self,
+        user: UserContext,
+        *,
+        query: str | None = None,
+        cuisine: str | None = None,
+        diet: str | None = None,
+        max_price: int | None = None,
+        min_rating: float | None = None,
+        max_eta_mins: int | None = None,
+        min_spice: int | None = None,
+        sort_by: str = "eta",
+        limit: int = 8,
+    ) -> SearchRestaurantsOut:
+        applied_diet = effective_diet(user.diet, diet)
+        bounded_limit = max(1, min(limit, 30))
+
+        results = await self._run_search_pass(
+            user,
+            applied_diet=applied_diet,
+            query=query,
+            cuisine=cuisine,
+            max_price=max_price,
+            min_rating=min_rating,
+            max_eta_mins=max_eta_mins,
+            min_spice=min_spice,
+        )
+
+        blocked_by_allergens: list[str] = []
+        blocked_by_diet: list[str] = []
+        blocked_reason: str | None = None
+        unavailable_reason: str | None = None
+        available_cuisines_in_city: list[str] = []
+        fallback_note: str | None = None
+        hint: str | None = None
+
+        if not results and cuisine and cuisine.strip():
+            available = await self._repo.get_open_cuisines_in_city(user.city)
+            c_lower = cuisine.strip().lower()
+            has_cuisine_in_city = any(c_lower in c.lower() for c in available)
+            if not has_cuisine_in_city:
+                available_cuisines_in_city = available
+                cuisines_label = ", ".join(available) if available else "none currently open"
+                unavailable_reason = (
+                    f"There are currently no open {cuisine.strip()} restaurants in {user.city} "
+                    f"(this is not due to your dietary restrictions). "
+                    f"Available open cuisines in {user.city}: {cuisines_label}."
+                )
+                hint = (
+                    f"Tell the user honestly that {cuisine.strip()} is not currently available in {user.city} "
+                    f"(do not blame diet/allergens and NEVER substitute unrelated cuisines as {cuisine.strip()}), "
+                    f"and offer the exact available cuisines: {cuisines_label}."
+                )
+
+        if not results and not unavailable_reason and query and query.strip():
+            blocked_by_allergens, blocked_by_diet = await self._inspect_blocked_matches(
+                user, applied_diet=applied_diet, query=query.strip()
+            )
+            if blocked_by_allergens or blocked_by_diet:
+                parts: list[str] = []
+                if blocked_by_allergens:
+                    parts.append(f"restricted allergen(s): {', '.join(blocked_by_allergens)}")
+                if blocked_by_diet:
+                    parts.append(f"diet restriction: {', '.join(blocked_by_diet)}")
+                blocked_reason = (
+                    f"All matching dishes for '{query.strip()}' conflict with your "
+                    f"{' and '.join(parts)}."
+                )
+                hint = (
+                    "Refuse the unsafe dish clearly naming the conflicting allergen/diet, "
+                    "and call search_restaurants(query=None) to suggest 3 safe alternatives."
+                )
+            else:
+                tokens = _query_tokens(query)
+                if len(tokens) >= 2:
+                    merged: dict[str, RestaurantOut] = {}
+                    matched_tokens: list[str] = []
+                    for tok in tokens:
+                        tok_results = await self._run_search_pass(
+                            user,
+                            applied_diet=applied_diet,
+                            query=tok,
+                            cuisine=cuisine,
+                            max_price=max_price,
+                            min_rating=min_rating,
+                            max_eta_mins=max_eta_mins,
+                            min_spice=min_spice,
+                        )
+                        if tok_results:
+                            matched_tokens.append(tok)
+                            for r in tok_results:
+                                existing = merged.get(r.id)
+                                if existing is None or r.matching_safe_dishes_count > existing.matching_safe_dishes_count:
+                                    merged[r.id] = r
+                    if merged:
+                        results = list(merged.values())
+                        fallback_note = (
+                            f"No exact match for '{query.strip()}' in {user.city}; "
+                            f"showing safe restaurants matching '{', '.join(matched_tokens)}'."
+                        )
+                        hint = (
+                            "Present these closest safe options. If the user requested a bulk quantity "
+                            "whose estimated total exceeds ₹2,000, explicitly mention the estimated total "
+                            "and warn that orders above ₹2,000 require an extra confirmation step."
+                        )
 
         if sort_by == "rating":
             results.sort(key=lambda x: (-x.rating, x.eta_mins, x.id))
@@ -128,6 +340,13 @@ class RestaurantService:
                 "only_open": True,
             },
             restaurants=trimmed,
+            blocked_by_allergens=blocked_by_allergens,
+            blocked_by_diet=blocked_by_diet,
+            blocked_reason=blocked_reason,
+            unavailable_reason=unavailable_reason,
+            available_cuisines_in_city=available_cuisines_in_city,
+            fallback_note=fallback_note,
+            hint=hint,
         )
 
     async def get_menu(

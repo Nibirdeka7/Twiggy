@@ -1,0 +1,581 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "appState": {
+    "viewBackgroundColor": "#FAF8F4",
+    "gridSize": 20
+  },
+  "files": {},
+  "elements": [
+    {
+      "type": "text", "id": "seq_title", "x": 50, "y": 24, "width": 1060, "height": 34,
+      "text": "07 · Checkout Confirmation, High-Value Gate & Live SSE Sequence", "originalText": "07 · Checkout Confirmation, High-Value Gate & Live SSE Sequence",
+      "fontSize": 25, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 700001, "version": 1, "versionNonce": 700002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "text", "id": "seq_sub", "x": 50, "y": 60, "width": 1340, "height": 20,
+      "text": "preview_order (conf_<48 hex>, SHA-256 cart_hash, 5m TTL) → 2× confirm if >₹2,000 → SELECT ... FOR UPDATE → 15s SSE updates",
+      "originalText": "preview_order (conf_<48 hex>, SHA-256 cart_hash, 5m TTL) → 2× confirm if >₹2,000 → SELECT ... FOR UPDATE → 15s SSE updates",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 700003, "version": 1, "versionNonce": 700004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+
+    {
+      "type": "rectangle", "id": "p1", "x": 60, "y": 102, "width": 200, "height": 50,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FDF0EC", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701001, "version": 1, "versionNonce": 701002, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "p1_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "p1_t", "x": 70, "y": 110, "width": 180, "height": 34,
+      "text": "User / React UI\n(AppPage SSE)", "originalText": "User / React UI\n(AppPage SSE)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701003, "version": 1, "versionNonce": 701004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "p1", "lineHeight": 1.25
+    },
+    {
+      "type": "line", "id": "ll1", "x": 160, "y": 152, "width": 0, "height": 844,
+      "strokeColor": "#A8A29E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701005, "version": 1, "versionNonce": 701006, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 844]]
+    },
+
+    {
+      "type": "rectangle", "id": "p2", "x": 310, "y": 102, "width": 210, "height": 50,
+      "strokeColor": "#C2410C", "backgroundColor": "#FFF7ED", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701101, "version": 1, "versionNonce": 701102, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "p2_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "p2_t", "x": 320, "y": 110, "width": 190, "height": 34,
+      "text": "Genie Agent\n(+ confirmation_gate)", "originalText": "Genie Agent\n(+ confirmation_gate)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701103, "version": 1, "versionNonce": 701104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "p2", "lineHeight": 1.25
+    },
+    {
+      "type": "line", "id": "ll2", "x": 415, "y": 152, "width": 0, "height": 844,
+      "strokeColor": "#A8A29E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701105, "version": 1, "versionNonce": 701106, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 844]]
+    },
+
+    {
+      "type": "rectangle", "id": "p3", "x": 570, "y": 102, "width": 190, "height": 50,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701201, "version": 1, "versionNonce": 701202, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "p3_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "p3_t", "x": 580, "y": 110, "width": 170, "height": 34,
+      "text": "FastMCP /mcp\n(Bearer Auth)", "originalText": "FastMCP /mcp\n(Bearer Auth)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701203, "version": 1, "versionNonce": 701204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "p3", "lineHeight": 1.25
+    },
+    {
+      "type": "line", "id": "ll3", "x": 665, "y": 152, "width": 0, "height": 844,
+      "strokeColor": "#A8A29E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701205, "version": 1, "versionNonce": 701206, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 844]]
+    },
+
+    {
+      "type": "rectangle", "id": "p4", "x": 810, "y": 102, "width": 220, "height": 50,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701301, "version": 1, "versionNonce": 701302, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "p4_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "p4_t", "x": 820, "y": 110, "width": 200, "height": 34,
+      "text": "Confirmation & Order\nServices (+ Guardrails)", "originalText": "Confirmation & Order\nServices (+ Guardrails)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701303, "version": 1, "versionNonce": 701304, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "p4", "lineHeight": 1.25
+    },
+    {
+      "type": "line", "id": "ll4", "x": 920, "y": 152, "width": 0, "height": 844,
+      "strokeColor": "#A8A29E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701305, "version": 1, "versionNonce": 701306, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 844]]
+    },
+
+    {
+      "type": "rectangle", "id": "p5", "x": 1080, "y": 102, "width": 200, "height": 50,
+      "strokeColor": "#5B21B6", "backgroundColor": "#F3F0FF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701401, "version": 1, "versionNonce": 701402, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "p5_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "p5_t", "x": 1090, "y": 110, "width": 180, "height": 34,
+      "text": "Neon PostgreSQL\n(psycopg3 TX)", "originalText": "Neon PostgreSQL\n(psycopg3 TX)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid",
+      "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701403, "version": 1, "versionNonce": 701404, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "p5", "lineHeight": 1.25
+    },
+    {
+      "type": "line", "id": "ll5", "x": 1180, "y": 152, "width": 0, "height": 844,
+      "strokeColor": "#A8A29E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701405, "version": 1, "versionNonce": 701406, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 844]]
+    },
+
+    {
+      "type": "rectangle", "id": "p6", "x": 1330, "y": 102, "width": 200, "height": 50,
+      "strokeColor": "#57534E", "backgroundColor": "#F2EFE9", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701501, "version": 1, "versionNonce": 701502, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "p6_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "p6_t", "x": 1340, "y": 110, "width": 180, "height": 34,
+      "text": "Order Simulator\n(15s + EventBus)", "originalText": "Order Simulator\n(15s + EventBus)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701503, "version": 1, "versionNonce": 701504, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "p6", "lineHeight": 1.25
+    },
+    {
+      "type": "line", "id": "ll6", "x": 1430, "y": 152, "width": 0, "height": 844,
+      "strokeColor": "#A8A29E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 701505, "version": 1, "versionNonce": 701506, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 844]]
+    },
+
+    {
+      "type": "rectangle", "id": "ph1_bg", "x": 50, "y": 170, "width": 1490, "height": 168,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702001, "version": 1, "versionNonce": 702002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ph1_lbl", "x": 64, "y": 176, "width": 360, "height": 18,
+      "text": "PHASE 1 · PREVIEW & TOKEN MINT (5-MIN TTL)", "originalText": "PHASE 1 · PREVIEW & TOKEN MINT (5-MIN TTL)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702003, "version": 1, "versionNonce": 702004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "s1", "x": 160, "y": 212, "width": 255, "height": 0,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702101, "version": 1, "versionNonce": 702102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [255, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s1_t", "x": 172, "y": 194, "width": 230, "height": 16,
+      "text": "1. \"Preview my order\"", "originalText": "1. \"Preview my order\"",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702103, "version": 1, "versionNonce": 702104, "isDeleted": false, "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "s2", "x": 415, "y": 236, "width": 250, "height": 0,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702111, "version": 1, "versionNonce": 702112, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [250, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s2_t", "x": 424, "y": 218, "width": 232, "height": 16,
+      "text": "2. tools/call preview_order", "originalText": "2. tools/call preview_order",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702113, "version": 1, "versionNonce": 702114, "isDeleted": false, "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "s3", "x": 665, "y": 260, "width": 255, "height": 0,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702121, "version": 1, "versionNonce": 702122, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [255, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s3_t", "x": 672, "y": 242, "width": 240, "height": 16,
+      "text": "3. SHA-256 cart_hash + guardrails", "originalText": "3. SHA-256 cart_hash + guardrails",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702123, "version": 1, "versionNonce": 702124, "isDeleted": false, "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "s4", "x": 920, "y": 284, "width": 260, "height": 0,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702131, "version": 1, "versionNonce": 702132, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [260, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s4_t", "x": 926, "y": 266, "width": 248, "height": 16,
+      "text": "4. INSERT conf_<48 hex>, +5m TTL", "originalText": "4. INSERT conf_<48 hex>, +5m TTL",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702133, "version": 1, "versionNonce": 702134, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "s5", "x": 920, "y": 318, "width": 760, "height": 0,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702141, "version": 1, "versionNonce": 702142, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [-760, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s5_t", "x": 200, "y": 300, "width": 660, "height": 16,
+      "text": "5. SSE preview_ready {conf_id, total_inr, requires_high_value_reconfirm} → OrderPreviewCard", "originalText": "5. SSE preview_ready {conf_id, total_inr, requires_high_value_reconfirm} → OrderPreviewCard",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 702143, "version": 1, "versionNonce": 702144, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "rectangle", "id": "ph2_bg", "x": 50, "y": 356, "width": 680, "height": 186,
+      "strokeColor": "#C83232", "backgroundColor": "#FEF2F2", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703001, "version": 1, "versionNonce": 703002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ph2_lbl", "x": 64, "y": 362, "width": 440, "height": 18,
+      "text": "PHASE 2 · ALT — HIGH-VALUE GATE (2× IF total_inr > ₹2,000)", "originalText": "PHASE 2 · ALT — HIGH-VALUE GATE (2× IF total_inr > ₹2,000)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703003, "version": 1, "versionNonce": 703004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s6", "x": 160, "y": 406, "width": 255, "height": 0,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703101, "version": 1, "versionNonce": 703102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [255, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s6_t", "x": 170, "y": 388, "width": 234, "height": 16,
+      "text": "6. \"Yes, confirm\" (1st turn)", "originalText": "6. \"Yes, confirm\" (1st turn)",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703103, "version": 1, "versionNonce": 703104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s7", "x": 415, "y": 442, "width": 255, "height": 0,
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703111, "version": 1, "versionNonce": 703112, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [-255, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s7_t", "x": 168, "y": 420, "width": 240, "height": 18,
+      "text": "7. BLOCKED (>₹2k) → asks 2nd confirm", "originalText": "7. BLOCKED (>₹2k) → asks 2nd confirm",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703113, "version": 1, "versionNonce": 703114, "isDeleted": false, "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s8", "x": 160, "y": 484, "width": 255, "height": 0,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703121, "version": 1, "versionNonce": 703122, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [255, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s8_t", "x": 168, "y": 464, "width": 242, "height": 16,
+      "text": "8. \"Yes, confirm >₹2,000\" (2nd turn)", "originalText": "8. \"Yes, confirm >₹2,000\" (2nd turn)",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703123, "version": 1, "versionNonce": 703124, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "s8_note", "x": 428, "y": 496, "width": 286, "height": 24,
+      "text": "Normal orders (≤₹2,000) pass at step 6.\nconfirmation_gate enforces in pure Python.",
+      "originalText": "Normal orders (≤₹2,000) pass at step 6.\nconfirmation_gate enforces in pure Python.",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703125, "version": 1, "versionNonce": 703126, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+
+    {
+      "type": "rectangle", "id": "ph2_sql", "x": 766, "y": 356, "width": 774, "height": 186,
+      "strokeColor": "#1C1917", "backgroundColor": "#1C1917", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703201, "version": 1, "versionNonce": 703202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ph2_sql_t", "x": 786, "y": 368, "width": 734, "height": 162,
+      "text": "EVIDENCE · ATOMIC place_order_tx() — RACE-PROOF AGAINST DOUBLE SUBMIT\n\nBEGIN;\n  SELECT * FROM order_confirmations WHERE id = %s AND user_id = %s FOR UPDATE;\n  -- Verify: exists · owner · used_at IS NULL · expires_at > NOW()\n  --         live cart_hash match · is_open=TRUE · confirm_high_value if >₹2000\n  INSERT INTO orders (...) RETURNING id;\n  INSERT INTO order_items (..., added_by_name) SELECT ... FROM cart_items;\n  INSERT INTO order_events (order_id, status) VALUES (id, 'PLACED');\n  UPDATE order_confirmations SET used_at = NOW() WHERE id = %s;\n  DELETE FROM cart_items WHERE cart_id = %s;\n  UPDATE group_sessions SET placed_order_id = id, is_active = FALSE WHERE cart_id = %s;\nCOMMIT;  -- 2nd concurrent call waits on FOR UPDATE, sees used_at IS NOT NULL → REJECTED!",
+      "originalText": "EVIDENCE · ATOMIC place_order_tx() — RACE-PROOF AGAINST DOUBLE SUBMIT\n\nBEGIN;\n  SELECT * FROM order_confirmations WHERE id = %s AND user_id = %s FOR UPDATE;\n  -- Verify: exists · owner · used_at IS NULL · expires_at > NOW()\n  --         live cart_hash match · is_open=TRUE · confirm_high_value if >₹2000\n  INSERT INTO orders (...) RETURNING id;\n  INSERT INTO order_items (..., added_by_name) SELECT ... FROM cart_items;\n  INSERT INTO order_events (order_id, status) VALUES (id, 'PLACED');\n  UPDATE order_confirmations SET used_at = NOW() WHERE id = %s;\n  DELETE FROM cart_items WHERE cart_id = %s;\n  UPDATE group_sessions SET placed_order_id = id, is_active = FALSE WHERE cart_id = %s;\nCOMMIT;  -- 2nd concurrent call waits on FOR UPDATE, sees used_at IS NOT NULL → REJECTED!",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#86EFAC", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 703203, "version": 1, "versionNonce": 703204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.24
+    },
+
+    {
+      "type": "rectangle", "id": "ph3_bg", "x": 50, "y": 554, "width": 1490, "height": 152,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704001, "version": 1, "versionNonce": 704002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ph3_lbl", "x": 64, "y": 560, "width": 440, "height": 18,
+      "text": "PHASE 3 · ATOMIC PLACE_ORDER & SIMULATOR WAKE", "originalText": "PHASE 3 · ATOMIC PLACE_ORDER & SIMULATOR WAKE",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704003, "version": 1, "versionNonce": 704004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s9", "x": 415, "y": 602, "width": 250, "height": 0,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704101, "version": 1, "versionNonce": 704102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [250, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s9_t", "x": 420, "y": 584, "width": 242, "height": 16,
+      "text": "9. place_order(conf_id, hv=True)", "originalText": "9. place_order(conf_id, hv=True)",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704103, "version": 1, "versionNonce": 704104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s10", "x": 665, "y": 622, "width": 515, "height": 0,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2.2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704111, "version": 1, "versionNonce": 704112, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [515, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s10_t", "x": 700, "y": 604, "width": 440, "height": 16,
+      "text": "10. Execute FOR UPDATE transaction → COMMIT ('PLACED')", "originalText": "10. Execute FOR UPDATE transaction → COMMIT ('PLACED')",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704113, "version": 1, "versionNonce": 704114, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s11", "x": 920, "y": 652, "width": 510, "height": 0,
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704121, "version": 1, "versionNonce": 704122, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [510, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s11_t", "x": 960, "y": 634, "width": 420, "height": 16,
+      "text": "11. wake_simulator.set() + publish('PLACED')", "originalText": "11. wake_simulator.set() + publish('PLACED')",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704123, "version": 1, "versionNonce": 704124, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s12", "x": 415, "y": 684, "width": 255, "height": 0,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704131, "version": 1, "versionNonce": 704132, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [-255, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s12_t", "x": 168, "y": 666, "width": 240, "height": 16,
+      "text": "12. SSE order_placed → Orders tab!", "originalText": "12. SSE order_placed → Orders tab!",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 704133, "version": 1, "versionNonce": 704134, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "rectangle", "id": "ph4_bg", "x": 50, "y": 730, "width": 1490, "height": 236,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705001, "version": 1, "versionNonce": 705002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ph4_lbl", "x": 64, "y": 736, "width": 520, "height": 18,
+      "text": "PHASE 4 · LIVE 15-SECOND ORDER SIMULATOR + SSE + CANCEL RULE", "originalText": "PHASE 4 · LIVE 15-SECOND ORDER SIMULATOR + SSE + CANCEL RULE",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705003, "version": 1, "versionNonce": 705004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "arrow", "id": "s13", "x": 160, "y": 782, "width": 760, "height": 0,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705101, "version": 1, "versionNonce": 705102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [760, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "s13_t", "x": 280, "y": 764, "width": 500, "height": 16,
+      "text": "13. Subscribe GET /api/orders/{id}/events  (text/event-stream)",
+      "originalText": "13. Subscribe GET /api/orders/{id}/events  (text/event-stream)",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705103, "version": 1, "versionNonce": 705104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "line", "id": "tl_line", "x": 220, "y": 836, "width": 1040, "height": 0,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 3, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705201, "version": 1, "versionNonce": 705202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [1040, 0]]
+    },
+    {
+      "type": "ellipse", "id": "tl_d1", "x": 212, "y": 828, "width": 16, "height": 16,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#1F7A4C", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705211, "version": 1, "versionNonce": 705212, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false
+    },
+    {
+      "type": "text", "id": "tl_t1", "x": 160, "y": 852, "width": 120, "height": 34,
+      "text": "PLACED\nt = 0s · cancel OK", "originalText": "PLACED\nt = 0s · cancel OK",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705213, "version": 1, "versionNonce": 705214, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "ellipse", "id": "tl_d2", "x": 472, "y": 828, "width": 16, "height": 16,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#1F7A4C", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705221, "version": 1, "versionNonce": 705222, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false
+    },
+    {
+      "type": "text", "id": "tl_t2", "x": 416, "y": 852, "width": 130, "height": 34,
+      "text": "ACCEPTED\nt = 15s · cancel OK", "originalText": "ACCEPTED\nt = 15s · cancel OK",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705223, "version": 1, "versionNonce": 705224, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "ellipse", "id": "tl_d3", "x": 732, "y": 828, "width": 16, "height": 16,
+      "strokeColor": "#C83232", "backgroundColor": "#C83232", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705231, "version": 1, "versionNonce": 705232, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false
+    },
+    {
+      "type": "text", "id": "tl_t3", "x": 670, "y": 852, "width": 140, "height": 34,
+      "text": "PREPARING\nt = 30s · 409 NO cancel", "originalText": "PREPARING\nt = 30s · 409 NO cancel",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705233, "version": 1, "versionNonce": 705234, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "ellipse", "id": "tl_d4", "x": 992, "y": 828, "width": 16, "height": 16,
+      "strokeColor": "#C2410C", "backgroundColor": "#C2410C", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705241, "version": 1, "versionNonce": 705242, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false
+    },
+    {
+      "type": "text", "id": "tl_t4", "x": 930, "y": 852, "width": 140, "height": 34,
+      "text": "OUT_FOR_DELIVERY\nt = 45s", "originalText": "OUT_FOR_DELIVERY\nt = 45s",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705243, "version": 1, "versionNonce": 705244, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "ellipse", "id": "tl_d5", "x": 1252, "y": 828, "width": 16, "height": 16,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#1F7A4C", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705251, "version": 1, "versionNonce": 705252, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false
+    },
+    {
+      "type": "text", "id": "tl_t5", "x": 1196, "y": 852, "width": 130, "height": 34,
+      "text": "DELIVERED\nt = 60s · sim sleeps", "originalText": "DELIVERED\nt = 60s · sim sleeps",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705253, "version": 1, "versionNonce": 705254, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+
+    {
+      "type": "text", "id": "tl_foot", "x": 180, "y": 914, "width": 1200, "height": 32,
+      "text": "Every tick appends to order_events + publishes via EventBus → pushed live to BOTH the Orders Tab Tracker AND an in-chat G3 System Status Pill\n(e.g. \"Order #eeaa51 is now PREPARING · ~18 min left\"). Cancel uses SELECT ... FOR UPDATE and returns 409 ORDER_NOT_CANCELLABLE once PREPARING+.",
+      "originalText": "Every tick appends to order_events + publishes via EventBus → pushed live to BOTH the Orders Tab Tracker AND an in-chat G3 System Status Pill\n(e.g. \"Order #eeaa51 is now PREPARING · ~18 min left\"). Cancel uses SELECT ... FOR UPDATE and returns 409 ORDER_NOT_CANCELLABLE once PREPARING+.",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 705261, "version": 1, "versionNonce": 705262, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    }
+  ]
+}

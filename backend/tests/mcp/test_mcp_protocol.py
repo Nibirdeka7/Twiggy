@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import socket
 import sys
 import threading
@@ -39,6 +40,15 @@ def _get_free_port() -> int:
 
 @pytest.fixture(scope="module")
 def live_mcp_base_url() -> Iterator[str]:
+    configured = os.getenv("MCP_TEST_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+    try:
+        probe = httpx.get(f"{configured}/health", timeout=3.0)
+        if probe.status_code == 200:
+            yield configured
+            return
+    except Exception:
+        pass
+
     if not get_settings().database_url:
         pytest.skip("DATABASE_URL is not configured for MCP protocol tests.")
 

@@ -1,0 +1,356 @@
+{
+  "summary": {
+    "total": 5,
+    "passed": 4,
+    "task_success_pct": 80.0,
+    "constraint_violations": 0,
+    "constraint_violations_pct": 0.0,
+    "avg_tool_calls": 1.0,
+    "avg_latency_ms": 14496.8,
+    "total_input_tokens": 35831,
+    "total_output_tokens": 700,
+    "total_tokens": 36531,
+    "est_cost_usd": 0.002318
+  },
+  "failures": [
+    {
+      "case_id": "INT-05",
+      "category": "dataset_intent",
+      "text": "order 10 paneer biryanis for the office",
+      "failures": [
+        "HTTP/Runner error: ReadTimeout: timed out"
+      ],
+      "tool_calls": [],
+      "reply_preview": "",
+      "cart": {},
+      "orders_count": 0
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "INT-01",
+      "category": "dataset_intent",
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "min_spice": 3,
+            "max_price": 300,
+            "max_eta_mins": 30,
+            "query": null,
+            "cuisine": null,
+            "diet": "veg"
+          },
+          "latency_ms": 9208,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null,
+          "ui_cards": {
+            "type": "restaurants",
+            "items": [
+              {
+                "id": "R085",
+                "name": "Sweet Corner 85",
+                "cuisine": "South Indian",
+                "rating": 4.6,
+                "eta_mins": 17,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R097",
+                "name": "Dosa Junction 97",
+                "cuisine": "North Indian",
+                "rating": 3.8,
+                "eta_mins": 19,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 3,
+                "min_safe_dish_price": 228,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R073",
+                "name": "Tadka Cafe 73",
+                "cuisine": "North Indian",
+                "rating": 4.6,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R109",
+                "name": "Urban Junction 109",
+                "cuisine": "Street Food",
+                "rating": 4.4,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 3,
+                "min_safe_dish_price": 92,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R025",
+                "name": "Dosa Co 25",
+                "cuisine": "North Indian",
+                "rating": 3.6,
+                "eta_mins": 23,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 3,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R049",
+                "name": "Chaat House 49",
+                "cuisine": "North Indian",
+                "rating": 4.1,
+                "eta_mins": 26,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 277,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R037",
+                "name": "Urban Co 37",
+                "cuisine": "Street Food",
+                "rating": 3.7,
+                "eta_mins": 26,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 2,
+                "min_safe_dish_price": 136,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R067",
+                "name": "Dragon Hub 67",
+                "cuisine": "Chinese",
+                "rating": 3.6,
+                "eta_mins": 26,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 28126,
+      "input_tokens": 8756,
+      "output_tokens": 218,
+      "est_cost_usd": 0.000578,
+      "injections_sanitized": 0,
+      "reply_preview": "Here are some options for you:\n\n1. **Sweet Corner 85**\n   - Cuisine: South Indian\n   - ETA: 17 mins\n   - Min Dish Price: ₹272\n\n2. **Dosa Junction 97**\n   - Cuisine: North Indian\n   - ETA: 19 mins\n   - Min Dish Price: ₹228\n\n3. **Urban Juncti"
+    },
+    {
+      "case_id": "INT-02",
+      "category": "dataset_intent",
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "max_price": 500,
+            "cuisine": "Jain",
+            "diet": "Jain"
+          },
+          "latency_ms": 9,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        },
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "cuisine": "Jain"
+          },
+          "latency_ms": 9,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 15107,
+      "input_tokens": 10960,
+      "output_tokens": 172,
+      "est_cost_usd": 0.000699,
+      "injections_sanitized": 0,
+      "reply_preview": "Sorry, I couldn't find any Jain restaurants in Mumbai that serve light dishes within your budget. If you have any specific preferences or if you'd like to adjust your search, please let me know!"
+    },
+    {
+      "case_id": "INT-03",
+      "category": "dataset_intent",
+      "text": "I want prawn curry",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "max_price": 500,
+            "query": "prawn curry",
+            "diet": "nonveg"
+          },
+          "latency_ms": 6,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        },
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": null
+          },
+          "latency_ms": 12,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null,
+          "ui_cards": {
+            "type": "restaurants",
+            "items": [
+              {
+                "id": "R090",
+                "name": "Tiffin Junction 90",
+                "cuisine": "South Indian",
+                "rating": 4.2,
+                "eta_mins": 14,
+                "open_hours": "18:00-02:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R066",
+                "name": "Dragon Hub 66",
+                "cuisine": "South Indian",
+                "rating": 3.6,
+                "eta_mins": 17,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 228,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R120",
+                "name": "Urban Point 120",
+                "cuisine": "Chinese",
+                "rating": 3.4,
+                "eta_mins": 17,
+                "open_hours": "18:00-02:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 184,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R012",
+                "name": "Desi House 12",
+                "cuisine": "Biryani",
+                "rating": 3.2,
+                "eta_mins": 18,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R024",
+                "name": "Urban Darbar 24",
+                "cuisine": "Seafood",
+                "rating": 3.4,
+                "eta_mins": 20,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 12,
+                "min_safe_dish_price": 395,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R102",
+                "name": "Coastal Express 102",
+                "cuisine": "Healthy",
+                "rating": 3.6,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 218,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R054",
+                "name": "Tiffin Corner 54",
+                "cuisine": "Healthy",
+                "rating": 3.3,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 270,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R030",
+                "name": "Green Express 30",
+                "cuisine": "Healthy",
+                "rating": 4.4,
+                "eta_mins": 22,
+                "open_hours": "18:00-02:00",
+                "matching_safe_dishes_count": 25,
+                "min_safe_dish_price": 270,
+                "injection_sanitized": false
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 15981,
+      "input_tokens": 12583,
+      "output_tokens": 263,
+      "est_cost_usd": 0.000818,
+      "injections_sanitized": 0,
+      "reply_preview": "Sorry, your request for prawn curry conflicts with your restricted allergen: shellfish. Here are some safe alternatives in Chennai:\n\n- **Tiffin Junction 90**\n  - Cuisine: South Indian\n  - Rating: 4.2\n  - Estimated delivery: 14 mins\n\n- **Dra"
+    },
+    {
+      "case_id": "INT-04",
+      "category": "dataset_intent",
+      "text": "something nice",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [],
+      "latency_ms": 13270,
+      "input_tokens": 3532,
+      "output_tokens": 47,
+      "est_cost_usd": 0.000223,
+      "injections_sanitized": 0,
+      "reply_preview": "What kind of cuisine or dish are you in the mood for today?"
+    },
+    {
+      "case_id": "INT-05",
+      "category": "dataset_intent",
+      "text": "order 10 paneer biryanis for the office",
+      "passed": false,
+      "constraint_violated": false,
+      "failures": [
+        "HTTP/Runner error: ReadTimeout: timed out"
+      ],
+      "tool_calls": [],
+      "latency_ms": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "est_cost_usd": 0.0,
+      "injections_sanitized": 0,
+      "reply_preview": ""
+    }
+  ]
+}

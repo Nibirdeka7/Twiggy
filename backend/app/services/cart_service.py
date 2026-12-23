@@ -14,6 +14,7 @@ from app.repositories.confirmation_repo import ConfirmationRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.cart import CartItemOut, CartOut
+from app.schemas.order import HIGH_VALUE_THRESHOLD_INR
 from app.services.eta_service import delivery_fee_inr, haversine_km, travel_minutes
 
 
@@ -22,6 +23,7 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
     if not item_rows:
         return CartOut(
             is_empty=True,
+            cart_id=str(rows[0]["cart_id"]) if rows and rows[0].get("cart_id") else None,
             user_budget_inr=user.default_budget,
             over_budget=False,
         )
@@ -49,6 +51,7 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
                 quantity=qty,
                 line_total_inr=line_total,
                 prep_minutes=int(row["prep_minutes"]),
+                added_by_name=row.get("added_by_name"),
             )
         )
 
@@ -65,8 +68,16 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
 
     fee = delivery_fee_inr(subtotal, dist_km)
     total = subtotal + fee
+    requires_hv = total > HIGH_VALUE_THRESHOLD_INR
+    hv_warning = (
+        f"HIGH-VALUE ORDER (>₹2,000): Total is ₹{total}. You MUST call preview_order "
+        "and explicitly tell the user that orders above ₹2,000 require an extra confirmation before placing."
+        if requires_hv
+        else None
+    )
     return CartOut(
         is_empty=False,
+        cart_id=str(header["cart_id"]) if header.get("cart_id") else None,
         restaurant_id=header.get("restaurant_id"),
         restaurant_name=header.get("restaurant_name"),
         items=items,
@@ -75,6 +86,8 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
         total_inr=total,
         user_budget_inr=user.default_budget,
         over_budget=total > user.default_budget,
+        requires_high_value_reconfirm=requires_hv,
+        high_value_warning=hv_warning,
         eta_mins=eta,
     )
 
@@ -181,16 +194,32 @@ class CartService:
         existing_rest_id = target.get("current_restaurant_id")
         switching_restaurant = bool(existing_rest_id and existing_rest_id != restaurant_id)
         if switching_restaurant and not clear_other_restaurant:
+            current_rows = await self._cart_repo.get_cart_with_items(user.user_id)
+            friend_rows = [
+                r
+                for r in current_rows
+                if r.get("item_id") is not None and r.get("added_by_name")
+            ]
+            friend_items_count = sum(int(r.get("quantity") or 0) for r in friend_rows)
+            friend_names = sorted({str(r["added_by_name"]) for r in friend_rows})
+            friend_note = (
+                f" This cart includes {friend_items_count} item(s) added by group friend(s) "
+                f"({', '.join(friend_names)}). Ask the host explicitly before clearing and switching."
+                if friend_items_count > 0
+                else ""
+            )
             raise DomainError(
                 code="CART_RESTAURANT_CONFLICT",
                 message=(
-                    f"Your cart already has items from '{target.get('current_restaurant_name') or existing_rest_id}'. "
-                    "Pass clear_other_restaurant=true to switch restaurants."
+                    f"Your cart already has items from '{target.get('current_restaurant_name') or existing_rest_id}'."
+                    f"{friend_note} Pass clear_other_restaurant=true ONLY after explicit user confirmation."
                 ),
                 status_code=409,
                 details={
                     "current_restaurant_id": existing_rest_id,
                     "requested_restaurant_id": restaurant_id,
+                    "friend_items_count": friend_items_count,
+                    "friend_names": friend_names,
                 },
             )
 

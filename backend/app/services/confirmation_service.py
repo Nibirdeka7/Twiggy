@@ -6,13 +6,53 @@ import hashlib
 import json
 import secrets
 
+from typing import Any
+
 from app.core.exceptions import DomainError
+from app.guardrails.allergens import normalize_allergens
 from app.guardrails.engine import GuardrailEngine
 from app.repositories.confirmation_repo import ConfirmationRepository
+from app.repositories.group_repo import GroupRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.order import HIGH_VALUE_THRESHOLD_INR, OrderPreviewOut
 from app.services.cart_service import CartService
+
+
+def resolve_checkout_item_policy(
+    *,
+    host_diet: str,
+    host_allergens: list[str],
+    added_by_name: str | None,
+    group_ctx: dict[str, Any] | None,
+) -> tuple[str, list[str]]:
+    """Return (effective_diet, effective_allergens) for a cart item at checkout.
+
+    - Without an active group session: strictly enforce host_diet + host_allergens.
+    - With an active group session:
+      * Allergens are ALWAYS the normalized union of host + all joined participants.
+      * If added_by_name is None: enforce host_diet strictly.
+      * If added_by_name matches a real joined participant (case-insensitive):
+        enforce that participant's diet (zero spoofing bypass for unmatched names).
+    """
+    if not group_ctx:
+        return host_diet, normalize_allergens(host_allergens or [])
+
+    combined_allergens = normalize_allergens(
+        list(host_allergens or []) + list(group_ctx.get("combined_allergens") or [])
+    )
+    if not added_by_name:
+        return host_diet, combined_allergens
+
+    target = added_by_name.strip().lower()
+    participants_map = {
+        str(k).strip().lower(): str(v)
+        for k, v in (group_ctx.get("participants") or {}).items()
+    }
+    matched_diet = participants_map.get(target)
+    if matched_diet is not None:
+        return matched_diet, combined_allergens
+    return host_diet, combined_allergens
 
 
 def compute_cart_hash(restaurant_id: str, items: list[tuple[str, int, int]]) -> str:
@@ -32,11 +72,26 @@ class ConfirmationService:
         cart_service: CartService,
         restaurant_repo: RestaurantRepository,
         guardrails: GuardrailEngine | None = None,
+        group_repo: GroupRepository | None = None,
     ) -> None:
         self._confirmation_repo = confirmation_repo
         self._cart_service = cart_service
         self._restaurant_repo = restaurant_repo
         self._guardrails = guardrails or GuardrailEngine()
+        self._group_repo = group_repo
+
+    async def create_preview(
+        self,
+        user: UserContext,
+        *,
+        delivery_address: str | None = None,
+        ttl_seconds: int = 300,
+    ) -> OrderPreviewOut:
+        return await self.preview_order(
+            user,
+            delivery_address=delivery_address,
+            ttl_seconds=ttl_seconds,
+        )
 
     async def preview_order(
         self,
@@ -69,10 +124,23 @@ class ConfirmationService:
         if open_v is not None:
             raise DomainError(open_v.code, open_v.message, status_code=422, details=open_v.details)
 
+        group_ctx: dict[str, Any] | None = None
+        if self._group_repo is not None and cart.cart_id:
+            group_ctx = await self._group_repo.get_active_group_context_for_cart(
+                cart.cart_id,
+                host_allergens=user.allergens,
+            )
+
         for item in cart.items:
+            eff_diet, eff_allergens = resolve_checkout_item_policy(
+                host_diet=user.diet,
+                host_allergens=user.allergens,
+                added_by_name=item.added_by_name,
+                group_ctx=group_ctx,
+            )
             dish_v = self._guardrails.check_dish_allowed(
-                user_diet=user.diet,
-                user_allergens=user.allergens,
+                user_diet=eff_diet,
+                user_allergens=eff_allergens,
                 dish_id=item.dish_id,
                 dish_name=item.dish_name,
                 dish_veg_type=item.veg_type,

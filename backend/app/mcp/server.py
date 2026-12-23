@@ -16,6 +16,7 @@ from app.guardrails.injection import wrap_untrusted_catalog_data
 from app.mcp.auth import MCPAuthMiddleware, get_mcp_user
 from app.repositories.cart_repo import CartRepository
 from app.repositories.confirmation_repo import ConfirmationRepository
+from app.repositories.group_repo import GroupRepository
 from app.repositories.order_repo import OrderRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.services.cart_service import CartService
@@ -47,6 +48,7 @@ def _confirmation_service() -> ConfirmationService:
         ConfirmationRepository(pool),
         _cart_service(),
         RestaurantRepository(pool),
+        group_repo=GroupRepository(pool),
     )
 
 
@@ -73,12 +75,16 @@ async def search_restaurants(
     """Search open restaurants in the user's city with safe matching dishes.
 
     Mapping guidance:
+    - NEVER invent optional filter arguments (`min_spice`, `cuisine`, `max_eta_mins`, `min_rating`).
+      Only pass `min_spice` when the user EXPLICITLY asks for spicy/teekha/masaledar/mirchi/chatpata food;
+      otherwise leave `min_spice=None`.
     - Do NOT pass mood/taste words like 'chatpata', 'masaledar', 'teekha', 'spicy',
       'tangy', or 'tasty' into `query` (it only does text matching on names/dishes).
-    - Map Hinglish/mood terms to structured filters instead:
+    - Map explicit Hinglish/mood terms and dessert queries to structured filters instead:
       * 'chatpata'/'tangy' -> min_spice=2 (optionally cuisine='Street Food' if snacks/chaat asked, else leave cuisine unset)
       * 'masaledar'/'teekha'/'spicy'/'mirchi' -> min_spice=3 (leave cuisine unset unless explicitly requested)
       * 'fast food'/'snacks'/'chaat' -> cuisine='Street Food'
+      * 'sweet'/'sweets'/'dessert'/'desserts'/'meetha'/'mithai'/'ice cream'/'cake'/'brownie'/'kuch meetha' -> cuisine='Desserts' with query=None (unless searching a specific dish name like 'rasmalai' or 'gulab jamun'). NEVER pass query='sweet' (it falsely matches 'Sweet Corner 85').
     - Always trust the returned `cuisine` field rather than synthetic restaurant names
       (e.g. 'Biryani Express 31' may actually have cuisine='Desserts').
     """

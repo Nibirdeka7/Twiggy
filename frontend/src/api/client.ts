@@ -1,12 +1,18 @@
 import type {
+  AddCartItemPayload,
   AuthResponse,
   CancelOrderOut,
   CartOut,
+  DietType,
   EvalTokenResponse,
+  GroupMenuOut,
+  GroupSessionHostOut,
+  GroupSessionPublicOut,
   LoginPayload,
   OrderListOut,
   OrderPreviewOut,
   ProfilePatchPayload,
+  RecommendationContext,
   SignupPayload,
   TrackOrderOut,
   UserContext,
@@ -116,6 +122,13 @@ export const api = {
     return apiRequest<CartOut>("/api/cart");
   },
 
+  addCartItem(payload: AddCartItemPayload): Promise<CartOut> {
+    return apiRequest<CartOut>("/api/cart/items", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   patchCartItem(itemId: string, quantity: number): Promise<CartOut> {
     return apiRequest<CartOut>(`/api/cart/items/${itemId}`, {
       method: "PATCH",
@@ -176,5 +189,78 @@ export const api = {
       signal,
       onEvent,
     });
+  },
+
+  getRecommendationContext(): Promise<RecommendationContext> {
+    return apiRequest<RecommendationContext>("/api/recommendations/context");
+  },
+
+  createGroupSession(): Promise<GroupSessionHostOut> {
+    return apiRequest<GroupSessionHostOut>("/api/group-sessions", { method: "POST" });
+  },
+
+  getGroupSession(code: string): Promise<GroupSessionPublicOut> {
+    return apiRequest<GroupSessionPublicOut>(
+      `/api/group-sessions/${encodeURIComponent(code)}`,
+      {},
+      false,
+    );
+  },
+
+  getGroupMenu(
+    code: string,
+    restaurantId: string,
+    participantName?: string,
+    includeBlocked = true,
+  ): Promise<GroupMenuOut> {
+    const qs = new URLSearchParams();
+    if (participantName) qs.set("participant_name", participantName);
+    qs.set("include_blocked", String(includeBlocked));
+    return apiRequest<GroupMenuOut>(
+      `/api/group-sessions/${encodeURIComponent(code)}/menu/${encodeURIComponent(restaurantId)}?${qs.toString()}`,
+      {},
+      false,
+    );
+  },
+
+  joinGroupSession(
+    code: string,
+    payload: { display_name: string; diet: DietType; allergens: string[] },
+  ): Promise<GroupSessionPublicOut> {
+    return apiRequest<GroupSessionPublicOut>(
+      `/api/group-sessions/${encodeURIComponent(code)}/join`,
+      { method: "POST", body: JSON.stringify(payload) },
+      false,
+    );
+  },
+
+  addGroupItem(
+    code: string,
+    payload: { participant_name: string; restaurant_id: string; dish_id: string; quantity?: number },
+  ): Promise<GroupSessionPublicOut> {
+    return apiRequest<GroupSessionPublicOut>(
+      `/api/group-sessions/${encodeURIComponent(code)}/items`,
+      { method: "POST", body: JSON.stringify(payload) },
+      false,
+    );
+  },
+
+  patchGroupItem(
+    code: string,
+    itemId: string,
+    payload: { participant_name: string; quantity: number },
+  ): Promise<GroupSessionPublicOut> {
+    return apiRequest<GroupSessionPublicOut>(
+      `/api/group-sessions/${encodeURIComponent(code)}/items/${encodeURIComponent(itemId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+      false,
+    );
+  },
+
+  closeGroupSession(code: string): Promise<{ code: string; is_active: boolean }> {
+    return apiRequest<{ code: string; is_active: boolean }>(
+      `/api/group-sessions/${encodeURIComponent(code)}`,
+      { method: "DELETE" },
+    );
   },
 };

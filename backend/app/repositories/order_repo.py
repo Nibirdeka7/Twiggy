@@ -46,7 +46,9 @@ class OrderRepository:
         confirm_high_value: bool,
         delivery_address: str,
         idempotency_key: str | None,
-        validate_callback: Callable[[dict[str, Any], list[dict[str, Any]], dict[str, Any]], None],
+        validate_callback: Callable[
+            [dict[str, Any], list[dict[str, Any]], dict[str, Any], dict[str, Any] | None], None
+        ],
     ) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
         """Atomically validate confirmation, lock rows, create order, and clear cart.
 
@@ -72,7 +74,7 @@ class OrderRepository:
                         if existing:
                             await cur.execute(
                                 """
-                                SELECT dish_id, dish_name, unit_price_inr, quantity
+                                SELECT dish_id, dish_name, unit_price_inr, quantity, added_by_name
                                 FROM order_items
                                 WHERE order_id = %s
                                 ORDER BY dish_name ASC, dish_id ASC
@@ -154,7 +156,7 @@ class OrderRepository:
 
                     await cur.execute(
                         """
-                        SELECT ci.dish_id, ci.quantity,
+                        SELECT ci.dish_id, ci.quantity, ci.added_by_name,
                                d.name AS dish_name, d.veg_type, d.jain_friendly,
                                d.allergens, d.price AS unit_price_inr, d.restaurant_id
                         FROM cart_items ci
@@ -172,8 +174,58 @@ class OrderRepository:
                             status_code=409,
                         )
 
-                    # Service-level validation (open check, guardrails, cart_hash, >₹2,000 gate)
-                    validate_callback(conf, cart_items, restaurant)
+                    # Lock any active group session bound to this cart inside the same transaction.
+                    group_ctx: dict[str, Any] | None = None
+                    await cur.execute(
+                        """
+                        SELECT gs.id, gs.code, u.name AS host_name, up.allergens AS host_allergens
+                        FROM group_sessions gs
+                        JOIN users u ON u.id = gs.host_user_id
+                        JOIN user_profiles up ON up.user_id = gs.host_user_id
+                        WHERE gs.cart_id = %s
+                          AND gs.is_active = TRUE
+                          AND gs.expires_at > NOW()
+                        ORDER BY gs.created_at DESC
+                        LIMIT 1
+                        FOR UPDATE OF gs
+                        """,
+                        (cart["id"],),
+                    )
+                    gs_row = await cur.fetchone()
+                    if gs_row:
+                        await cur.execute(
+                            """
+                            SELECT display_name, diet, allergens
+                            FROM group_participants
+                            WHERE session_id = %s
+                            ORDER BY joined_at ASC, id ASC
+                            """,
+                            (gs_row["id"],),
+                        )
+                        part_rows = await cur.fetchall()
+                        combined: set[str] = {
+                            str(a).strip().lower()
+                            for a in (gs_row.get("host_allergens") or [])
+                            if str(a).strip()
+                        }
+                        part_diets: dict[str, str] = {}
+                        for p in part_rows:
+                            part_diets[p["display_name"]] = p["diet"]
+                            combined.update(
+                                str(a).strip().lower()
+                                for a in (p.get("allergens") or [])
+                                if str(a).strip()
+                            )
+                        group_ctx = {
+                            "session_id": str(gs_row["id"]),
+                            "code": gs_row["code"],
+                            "host_name": gs_row["host_name"],
+                            "participants": part_diets,
+                            "combined_allergens": sorted(combined),
+                        }
+
+                    # Service-level validation (open check, host/participant diet + union allergens, cart_hash, >₹2,000 gate)
+                    validate_callback(conf, cart_items, restaurant, group_ctx)
 
                     await cur.execute(
                         """
@@ -207,8 +259,8 @@ class OrderRepository:
                     for item in cart_items:
                         await cur.execute(
                             """
-                            INSERT INTO order_items (order_id, dish_id, dish_name, unit_price_inr, quantity)
-                            VALUES (%s, %s, %s, %s, %s)
+                            INSERT INTO order_items (order_id, dish_id, dish_name, unit_price_inr, quantity, added_by_name)
+                            VALUES (%s, %s, %s, %s, %s, %s)
                             """,
                             (
                                 order_id,
@@ -216,6 +268,7 @@ class OrderRepository:
                                 item["dish_name"],
                                 int(item["unit_price_inr"]),
                                 int(item["quantity"]),
+                                item.get("added_by_name"),
                             ),
                         )
                         order_items_rows.append(
@@ -224,7 +277,18 @@ class OrderRepository:
                                 "dish_name": item["dish_name"],
                                 "unit_price_inr": int(item["unit_price_inr"]),
                                 "quantity": int(item["quantity"]),
+                                "added_by_name": item.get("added_by_name"),
                             }
+                        )
+
+                    if group_ctx is not None:
+                        await cur.execute(
+                            """
+                            UPDATE group_sessions
+                            SET placed_order_id = %s, is_active = FALSE
+                            WHERE id = %s
+                            """,
+                            (order_id, group_ctx["session_id"]),
                         )
 
                     await cur.execute(
@@ -271,7 +335,7 @@ class OrderRepository:
                 order_ids = [o["id"] for o in orders]
                 await cur.execute(
                     """
-                    SELECT order_id, dish_id, dish_name, unit_price_inr, quantity
+                    SELECT order_id, dish_id, dish_name, unit_price_inr, quantity, added_by_name
                     FROM order_items
                     WHERE order_id = ANY(%s::uuid[])
                     ORDER BY dish_name ASC, dish_id ASC
@@ -307,7 +371,7 @@ class OrderRepository:
 
                 await cur.execute(
                     """
-                    SELECT dish_id, dish_name, unit_price_inr, quantity
+                    SELECT dish_id, dish_name, unit_price_inr, quantity, added_by_name
                     FROM order_items
                     WHERE order_id = %s
                     ORDER BY dish_name ASC, dish_id ASC

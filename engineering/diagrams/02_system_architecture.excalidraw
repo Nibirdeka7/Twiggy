@@ -1,0 +1,757 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "appState": {
+    "viewBackgroundColor": "#FAF8F4",
+    "gridSize": 20
+  },
+  "files": {},
+  "elements": [
+    {
+      "type": "text", "id": "sa_title", "x": 50, "y": 24, "width": 820, "height": 34,
+      "text": "02 · Twiggy Genie — High-Level System Architecture", "originalText": "02 · Twiggy Genie — High-Level System Architecture",
+      "fontSize": 26, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 200001, "version": 1, "versionNonce": 200002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "text", "id": "sa_sub", "x": 50, "y": 60, "width": 1100, "height": 20,
+      "text": "Two deployable apps (Vercel React/Vite SPA + AWS FastAPI/FastMCP modular monolith) · Internal MCP parity · Zero ORM",
+      "originalText": "Two deployable apps (Vercel React/Vite SPA + AWS FastAPI/FastMCP modular monolith) · Internal MCP parity · Zero ORM",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 200003, "version": 1, "versionNonce": 200004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+
+    {
+      "type": "text", "id": "hdr_col1", "x": 50, "y": 102, "width": 320, "height": 22,
+      "text": "1 · CLIENTS & CALLERS", "originalText": "1 · CLIENTS & CALLERS",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 200101, "version": 1, "versionNonce": 200102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "hdr_col2", "x": 460, "y": 102, "width": 680, "height": 22,
+      "text": "2 · FASTAPI MODULAR MONOLITH  (backend/app/main.py)", "originalText": "2 · FASTAPI MODULAR MONOLITH  (backend/app/main.py)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 200103, "version": 1, "versionNonce": 200104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "hdr_col3", "x": 1240, "y": 102, "width": 350, "height": 22,
+      "text": "3 · AI, DATA & EXTERNAL APIS", "originalText": "3 · AI, DATA & EXTERNAL APIS",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 200105, "version": 1, "versionNonce": 200106, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "rectangle", "id": "cli_spa", "x": 50, "y": 138, "width": 320, "height": 152,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FDF0EC", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201001, "version": 1, "versionNonce": 201002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "cli_spa_h", "x": 68, "y": 154, "width": 284, "height": 24,
+      "text": "React + TypeScript + Vite SPA", "originalText": "React + TypeScript + Vite SPA",
+      "fontSize": 15, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201003, "version": 1, "versionNonce": 201004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "cli_spa_b", "x": 68, "y": 182, "width": 284, "height": 96,
+      "text": "frontend/ (Tailwind v4 · Vercel)\n• /login · /app 2-pane warm UI\n• src/api/sse.ts (fetch stream)\n• Voice STT/TTS (useVoiceInput)\n• ProfileModal · OrderPreviewCard\n• LiveOrderTracker · CartPanel",
+      "originalText": "frontend/ (Tailwind v4 · Vercel)\n• /login · /app 2-pane warm UI\n• src/api/sse.ts (fetch stream)\n• Voice STT/TTS (useVoiceInput)\n• ProfileModal · OrderPreviewCard\n• LiveOrderTracker · CartPanel",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201005, "version": 1, "versionNonce": 201006, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.35
+    },
+
+    {
+      "type": "rectangle", "id": "cli_grp", "x": 50, "y": 326, "width": 320, "height": 116,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FDF0EC", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201101, "version": 1, "versionNonce": 201102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "cli_grp_h", "x": 68, "y": 342, "width": 284, "height": 22,
+      "text": "Group Guest Browser (Incognito)", "originalText": "Group Guest Browser (Incognito)",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201103, "version": 1, "versionNonce": 201104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "cli_grp_b", "x": 68, "y": 368, "width": 284, "height": 62,
+      "text": "• Public route: /group/:code\n• Zero login · localStorage identity\n• 4s poll: cart + live split receipt\n• Per-guest diet + allergen union",
+      "originalText": "• Public route: /group/:code\n• Zero login · localStorage identity\n• 4s poll: cart + live split receipt\n• Per-guest diet + allergen union",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201105, "version": 1, "versionNonce": 201106, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.3
+    },
+
+    {
+      "type": "rectangle", "id": "cli_mcp", "x": 50, "y": 478, "width": 320, "height": 112,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201201, "version": 1, "versionNonce": 201202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "cli_mcp_h", "x": 68, "y": 494, "width": 284, "height": 22,
+      "text": "External MCP Clients", "originalText": "External MCP Clients",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201203, "version": 1, "versionNonce": 201204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "cli_mcp_b", "x": 68, "y": 520, "width": 284, "height": 60,
+      "text": "• Cursor · Claude · MCP Inspector\n• Streamable HTTP POST /mcp\n• Authorization: Bearer <token>\n• Official Python mcp SDK tests",
+      "originalText": "• Cursor · Claude · MCP Inspector\n• Streamable HTTP POST /mcp\n• Authorization: Bearer <token>\n• Official Python mcp SDK tests",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201205, "version": 1, "versionNonce": 201206, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.3
+    },
+
+    {
+      "type": "rectangle", "id": "cli_eval", "x": 50, "y": 626, "width": 320, "height": 112,
+      "strokeColor": "#C2410C", "backgroundColor": "#FFF7ED", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201301, "version": 1, "versionNonce": 201302, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "cli_eval_h", "x": 68, "y": 642, "width": 284, "height": 22,
+      "text": "Eval Harness (evals/run_evals.py)", "originalText": "Eval Harness (evals/run_evals.py)",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201303, "version": 1, "versionNonce": 201304, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "cli_eval_b", "x": 68, "y": 668, "width": 284, "height": 60,
+      "text": "• POST /api/eval/token isolation\n• 40 intents + 7 adversarial traps\n• Asserts DB cart/order ground truth\n• v2_final: 44/46 (95.7%), 0% viol.",
+      "originalText": "• POST /api/eval/token isolation\n• 40 intents + 7 adversarial traps\n• Asserts DB cart/order ground truth\n• v2_final: 44/46 (95.7%), 0% viol.",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201305, "version": 1, "versionNonce": 201306, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.3
+    },
+
+    {
+      "type": "rectangle", "id": "ev_sse", "x": 50, "y": 780, "width": 320, "height": 184,
+      "strokeColor": "#1C1917", "backgroundColor": "#1C1917", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201401, "version": 1, "versionNonce": 201402, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ev_sse_h", "x": 66, "y": 794, "width": 288, "height": 18,
+      "text": "SSE STREAM · POST /api/chat", "originalText": "SSE STREAM · POST /api/chat",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#FDBA74", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201403, "version": 1, "versionNonce": 201404, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "ev_sse_b", "x": 66, "y": 818, "width": 288, "height": 134,
+      "text": "event: session       {conversation_id}\nevent: tool_start    {tool, args}\nevent: tool_end      {latency_ms, status}\nevent: token         {delta}  # clean text\nevent: cart_updated  {cart}\nevent: preview_ready {confirmation_id}\nevent: order_placed  {order_id, status}\nevent: done          {usage_meta, cost}",
+      "originalText": "event: session       {conversation_id}\nevent: tool_start    {tool, args}\nevent: tool_end      {latency_ms, status}\nevent: token         {delta}  # clean text\nevent: cart_updated  {cart}\nevent: preview_ready {confirmation_id}\nevent: order_placed  {order_id, status}\nevent: done          {usage_meta, cost}",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#86EFAC", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 201405, "version": 1, "versionNonce": 201406, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.4
+    },
+
+    {
+      "type": "rectangle", "id": "be_frame", "x": 460, "y": 138, "width": 680, "height": 826,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202001, "version": 1, "versionNonce": 202002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+
+    {
+      "type": "rectangle", "id": "be_rest", "x": 484, "y": 162, "width": 304, "height": 168,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202101, "version": 1, "versionNonce": 202102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_rest_h", "x": 500, "y": 176, "width": 272, "height": 22,
+      "text": "REST API Routers (api/routers/)", "originalText": "REST API Routers (api/routers/)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202103, "version": 1, "versionNonce": 202104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_rest_b", "x": 500, "y": 202, "width": 272, "height": 116,
+      "text": "• auth.py    /signup /login /eval/token\n• users.py   PATCH /api/users/me\n• cart.py    GET/POST/PATCH/DELETE\n• orders.py  /preview /orders /cancel\n             GET /orders/{id}/events SSE\n• chat.py    POST /api/chat (SSE)\n• group.py   /api/group-sessions/*\n• recommendations.py · health.py",
+      "originalText": "• auth.py    /signup /login /eval/token\n• users.py   PATCH /api/users/me\n• cart.py    GET/POST/PATCH/DELETE\n• orders.py  /preview /orders /cancel\n             GET /orders/{id}/events SSE\n• chat.py    POST /api/chat (SSE)\n• group.py   /api/group-sessions/*\n• recommendations.py · health.py",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202105, "version": 1, "versionNonce": 202106, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.32
+    },
+
+    {
+      "type": "rectangle", "id": "be_mcp", "x": 812, "y": 162, "width": 304, "height": 168,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202201, "version": 1, "versionNonce": 202202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_mcp_h", "x": 828, "y": 176, "width": 272, "height": 22,
+      "text": "FastMCP Server (mcp/server.py)", "originalText": "FastMCP Server (mcp/server.py)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202203, "version": 1, "versionNonce": 202204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_mcp_b", "x": 828, "y": 202, "width": 272, "height": 116,
+      "text": "Mounted LAST at app.mount(\"/\", mcp)\nMCPAuthMiddleware → ContextVar (401)\nstateless_http=True · json_response=True\n\nExact 8 Tools:\nsearch_restaurants · get_menu · view_cart\nadd_to_cart · preview_order · place_order\ntrack_order · cancel_order",
+      "originalText": "Mounted LAST at app.mount(\"/\", mcp)\nMCPAuthMiddleware → ContextVar (401)\nstateless_http=True · json_response=True\n\nExact 8 Tools:\nsearch_restaurants · get_menu · view_cart\nadd_to_cart · preview_order · place_order\ntrack_order · cancel_order",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202205, "version": 1, "versionNonce": 202206, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.32
+    },
+
+    {
+      "type": "rectangle", "id": "be_agent", "x": 484, "y": 370, "width": 356, "height": 176,
+      "strokeColor": "#C2410C", "backgroundColor": "#FFF7ED", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202301, "version": 1, "versionNonce": 202302, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_agent_h", "x": 500, "y": 384, "width": 324, "height": 22,
+      "text": "LangGraph Genie Agent (app/agent/)", "originalText": "LangGraph Genie Agent (app/agent/)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202303, "version": 1, "versionNonce": 202304, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_agent_b", "x": 500, "y": 412, "width": 324, "height": 122,
+      "text": "• load_context → agent_reason → routing\n• confirmation_gate (2× if > ₹2,000)\n• mcp_tool_executor (parallel reads,\n  known_safe_dishes gate, empty preview\n  guard, conflict wipe guard)\n• post_tool_sync + thinking_filter\n• MemorySaver + prompts/{system,policies,\n  builder}.py + core/pricing.py",
+      "originalText": "• load_context → agent_reason → routing\n• confirmation_gate (2× if > ₹2,000)\n• mcp_tool_executor (parallel reads,\n  known_safe_dishes gate, empty preview\n  guard, conflict wipe guard)\n• post_tool_sync + thinking_filter\n• MemorySaver + prompts/{system,policies,\n  builder}.py + core/pricing.py",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202305, "version": 1, "versionNonce": 202306, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.32
+    },
+
+    {
+      "type": "rectangle", "id": "be_mcp_cli", "x": 866, "y": 392, "width": 250, "height": 132,
+      "strokeColor": "#C83232", "backgroundColor": "#FEF2F2", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202401, "version": 1, "versionNonce": 202402, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_mcp_cli_h", "x": 882, "y": 406, "width": 218, "height": 22,
+      "text": "Internal MCP Client", "originalText": "Internal MCP Client",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202403, "version": 1, "versionNonce": 202404, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_mcp_cli_b", "x": 882, "y": 432, "width": 218, "height": 82,
+      "text": "agent/client/mcp_client.py\nhttpx JSON-RPC 2.0 loopback\nto POST /mcp w/ user Bearer\n+ 2 retries on 503/ReadErr\nNO direct cart/order bypass",
+      "originalText": "agent/client/mcp_client.py\nhttpx JSON-RPC 2.0 loopback\nto POST /mcp w/ user Bearer\n+ 2 retries on 503/ReadErr\nNO direct cart/order bypass",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202405, "version": 1, "versionNonce": 202406, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.35
+    },
+
+    {
+      "type": "rectangle", "id": "be_svc", "x": 484, "y": 586, "width": 392, "height": 182,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202501, "version": 1, "versionNonce": 202502, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_svc_h", "x": 500, "y": 600, "width": 360, "height": 22,
+      "text": "Shared Commerce Services (app/services/)", "originalText": "Shared Commerce Services (app/services/)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202503, "version": 1, "versionNonce": 202504, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_svc_b", "x": 500, "y": 626, "width": 360, "height": 132,
+      "text": "• AuthService (Argon2 + SHA-256 + 300s cache)\n• RestaurantService (in-memory catalog cache)\n• CartService (add/set/remove, conflict warn)\n• ConfirmationService (cart_hash, conf_<hex>)\n• OrderService (SELECT FOR UPDATE, Idemp-Key)\n• GroupService (per-guest diet, union, split)\n• WeatherService (Open-Meteo + IST meal slot)\n• eta_service (Haversine distance & fee math)",
+      "originalText": "• AuthService (Argon2 + SHA-256 + 300s cache)\n• RestaurantService (in-memory catalog cache)\n• CartService (add/set/remove, conflict warn)\n• ConfirmationService (cart_hash, conf_<hex>)\n• OrderService (SELECT FOR UPDATE, Idemp-Key)\n• GroupService (per-guest diet, union, split)\n• WeatherService (Open-Meteo + IST meal slot)\n• eta_service (Haversine distance & fee math)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202505, "version": 1, "versionNonce": 202506, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.32
+    },
+
+    {
+      "type": "rectangle", "id": "be_guard", "x": 898, "y": 586, "width": 218, "height": 182,
+      "strokeColor": "#C83232", "backgroundColor": "#FEF2F2", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202601, "version": 1, "versionNonce": 202602, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_guard_h", "x": 914, "y": 600, "width": 186, "height": 22,
+      "text": "GuardrailEngine", "originalText": "GuardrailEngine",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202603, "version": 1, "versionNonce": 202604, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_guard_b", "x": 914, "y": 626, "width": 186, "height": 132,
+      "text": "Pure Python · ZERO DB/IO\n• diet.py\n  jain < veg < egg < nonveg\n• allergens.py\n  7 allergens + allowlist\n• availability.py\n  is_open == TRUE strictly\n• injection.py\n  regex strip + XML wrap",
+      "originalText": "Pure Python · ZERO DB/IO\n• diet.py\n  jain < veg < egg < nonveg\n• allergens.py\n  7 allergens + allowlist\n• availability.py\n  is_open == TRUE strictly\n• injection.py\n  regex strip + XML wrap",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202605, "version": 1, "versionNonce": 202606, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.3
+    },
+
+    {
+      "type": "rectangle", "id": "be_repo", "x": 484, "y": 798, "width": 236, "height": 140,
+      "strokeColor": "#5B21B6", "backgroundColor": "#F3F0FF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202701, "version": 1, "versionNonce": 202702, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_repo_h", "x": 500, "y": 812, "width": 204, "height": 22,
+      "text": "Repositories (raw SQL)", "originalText": "Repositories (raw SQL)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202703, "version": 1, "versionNonce": 202704, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_repo_b", "x": 500, "y": 838, "width": 204, "height": 88,
+      "text": "7 repos · psycopg3 %s SQL\nuser · restaurant · cart\nconfirmation · order\nchat · group\nZERO ORM (no SQLAlchemy)",
+      "originalText": "7 repos · psycopg3 %s SQL\nuser · restaurant · cart\nconfirmation · order\nchat · group\nZERO ORM (no SQLAlchemy)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202705, "version": 1, "versionNonce": 202706, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.35
+    },
+
+    {
+      "type": "rectangle", "id": "be_sim", "x": 744, "y": 798, "width": 204, "height": 140,
+      "strokeColor": "#57534E", "backgroundColor": "#F2EFE9", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202801, "version": 1, "versionNonce": 202802, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_sim_h", "x": 758, "y": 812, "width": 176, "height": 22,
+      "text": "Order Simulator", "originalText": "Order Simulator",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202803, "version": 1, "versionNonce": 202804, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_sim_b", "x": 758, "y": 838, "width": 176, "height": 88,
+      "text": "order_simulator.py\nAsync lifespan worker\n15s step · Event idle\nPLACED → ACCEPTED →\nPREPARING → OUT → DELIV",
+      "originalText": "order_simulator.py\nAsync lifespan worker\n15s step · Event idle\nPLACED → ACCEPTED →\nPREPARING → OUT → DELIV",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202805, "version": 1, "versionNonce": 202806, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.35
+    },
+
+    {
+      "type": "rectangle", "id": "be_bus", "x": 968, "y": 798, "width": 148, "height": 140,
+      "strokeColor": "#57534E", "backgroundColor": "#F2EFE9", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202901, "version": 1, "versionNonce": 202902, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "be_bus_h", "x": 982, "y": 812, "width": 120, "height": 22,
+      "text": "EventBus", "originalText": "EventBus",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202903, "version": 1, "versionNonce": 202904, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "be_bus_b", "x": 982, "y": 838, "width": 120, "height": 88,
+      "text": "event_bus.py\nasyncio.Queue\nPub/Sub keyed\nby order_id\nfeeds SSE",
+      "originalText": "event_bus.py\nasyncio.Queue\nPub/Sub keyed\nby order_id\nfeeds SSE",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 202905, "version": 1, "versionNonce": 202906, "isDeleted": false, "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.35
+    },
+
+    {
+      "type": "rectangle", "id": "ext_bedrock", "x": 1240, "y": 138, "width": 350, "height": 182,
+      "strokeColor": "#C2410C", "backgroundColor": "#FFF7ED", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203001, "version": 1, "versionNonce": 203002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ext_bedrock_h", "x": 1258, "y": 154, "width": 314, "height": 22,
+      "text": "AWS Bedrock (Only LLM Provider)", "originalText": "AWS Bedrock (Only LLM Provider)",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203003, "version": 1, "versionNonce": 203004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "ext_bedrock_b", "x": 1258, "y": 184, "width": 314, "height": 116,
+      "text": "• ChatBedrockConverse (langchain-aws)\n• Env: BEDROCK_MODEL_ID, AWS_REGION\n• Region: us-east-2 · adaptive retries\n• Streaming tokens + tool_use/tool_result\n• Token/USD cost logged via pricing.py\n• NO RAG / NO vector DB / NO embeddings",
+      "originalText": "• ChatBedrockConverse (langchain-aws)\n• Env: BEDROCK_MODEL_ID, AWS_REGION\n• Region: us-east-2 · adaptive retries\n• Streaming tokens + tool_use/tool_result\n• Token/USD cost logged via pricing.py\n• NO RAG / NO vector DB / NO embeddings",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203005, "version": 1, "versionNonce": 203006, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "ext_neon", "x": 1240, "y": 362, "width": 350, "height": 206,
+      "strokeColor": "#5B21B6", "backgroundColor": "#F3F0FF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203101, "version": 1, "versionNonce": 203102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ext_neon_h", "x": 1258, "y": 378, "width": 314, "height": 22,
+      "text": "Neon PostgreSQL (us-east-2)", "originalText": "Neon PostgreSQL (us-east-2)",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203103, "version": 1, "versionNonce": 203104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "ext_neon_b", "x": 1258, "y": 408, "width": 314, "height": 144,
+      "text": "• Runtime: DATABASE_URL (PgBouncer)\n  prepare_threshold=None · min_size=2\n• Migrations: DATABASE_DIRECT_URL\n• Extensions: pgcrypto + pg_trgm\n• 16 tables (001 + 002 + 003 SQL)\n• Seed: 120 restaurants, 3,000 dishes\n  Exact IDs: R001..R120, D0001..D3000",
+      "originalText": "• Runtime: DATABASE_URL (PgBouncer)\n  prepare_threshold=None · min_size=2\n• Migrations: DATABASE_DIRECT_URL\n• Extensions: pgcrypto + pg_trgm\n• 16 tables (001 + 002 + 003 SQL)\n• Seed: 120 restaurants, 3,000 dishes\n  Exact IDs: R001..R120, D0001..D3000",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203105, "version": 1, "versionNonce": 203106, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.36
+    },
+
+    {
+      "type": "rectangle", "id": "ext_meteo", "x": 1240, "y": 608, "width": 350, "height": 134,
+      "strokeColor": "#57534E", "backgroundColor": "#FAF8F4", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203201, "version": 1, "versionNonce": 203202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ext_meteo_h", "x": 1258, "y": 624, "width": 314, "height": 22,
+      "text": "Open-Meteo Weather API (Bonus 1)", "originalText": "Open-Meteo Weather API (Bonus 1)",
+      "fontSize": 14, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203203, "version": 1, "versionNonce": 203204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "ext_meteo_b", "x": 1258, "y": 652, "width": 314, "height": 76,
+      "text": "• GET /v1/forecast (no API key)\n• 30-min in-memory cache per city\n• Asia/Kolkata meal-slot mapping\n• Graceful fallback on timeout",
+      "originalText": "• GET /v1/forecast (no API key)\n• 30-min in-memory cache per city\n• Asia/Kolkata meal-slot mapping\n• Graceful fallback on timeout",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203205, "version": 1, "versionNonce": 203206, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.35
+    },
+
+    {
+      "type": "rectangle", "id": "ev_pool", "x": 1240, "y": 780, "width": 350, "height": 184,
+      "strokeColor": "#1C1917", "backgroundColor": "#1C1917", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203301, "version": 1, "versionNonce": 203302, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "ev_pool_h", "x": 1256, "y": 794, "width": 318, "height": 18,
+      "text": "NON-NEGOTIABLE INVARIANTS", "originalText": "NON-NEGOTIABLE INVARIANTS",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#FDBA74", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203303, "version": 1, "versionNonce": 203304, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "ev_pool_b", "x": 1256, "y": 820, "width": 318, "height": 126,
+      "text": "1. ZERO ORM — psycopg3 %s SQL only\n2. prepare_threshold=None (PgBouncer)\n3. MCP mounted LAST at \"/\" (/mcp)\n4. No user_id arg on any MCP tool\n5. Genie calls /mcp via Bearer token\n6. spice_level CHECK (0..5)\n7. is_open=TRUE (no wall-clock block)",
+      "originalText": "1. ZERO ORM — psycopg3 %s SQL only\n2. prepare_threshold=None (PgBouncer)\n3. MCP mounted LAST at \"/\" (/mcp)\n4. No user_id arg on any MCP tool\n5. Genie calls /mcp via Bearer token\n6. spice_level CHECK (0..5)\n7. is_open=TRUE (no wall-clock block)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#FAF8F4", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 203305, "version": 1, "versionNonce": 203306, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.4
+    },
+
+    {
+      "type": "arrow", "id": "arr_spa_rest", "x": 372, "y": 212, "width": 110, "height": 0,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204001, "version": 1, "versionNonce": 204002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [110, 0]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "arr_spa_rest_t", "x": 376, "y": 190, "width": 86, "height": 18,
+      "text": "HTTPS / SSE", "originalText": "HTTPS / SSE",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204003, "version": 1, "versionNonce": 204004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "arr_grp_rest", "x": 372, "y": 384, "width": 110, "height": 130,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204011, "version": 1, "versionNonce": 204012, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [42, 0], [42, -130], [110, -130]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_eval_rest", "x": 372, "y": 682, "width": 110, "height": 398,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204021, "version": 1, "versionNonce": 204022, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [64, 0], [64, -398], [110, -398]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+
+    {
+      "type": "arrow", "id": "arr_ext_mcp", "x": 372, "y": 534, "width": 756, "height": 290,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204031, "version": 1, "versionNonce": 204032, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [82, 0], [82, -384], [590, -384], [590, -374]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "arr_ext_mcp_t", "x": 790, "y": 119, "width": 210, "height": 18,
+      "text": "POST /mcp  (Bearer <token>)", "originalText": "POST /mcp  (Bearer <token>)",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204033, "version": 1, "versionNonce": 204034, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "arr_rest_agent", "x": 636, "y": 332, "width": 0, "height": 36,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204101, "version": 1, "versionNonce": 204102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [0, 36]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_agent_mcpcli", "x": 842, "y": 458, "width": 22, "height": 0,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204111, "version": 1, "versionNonce": 204112, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [22, 0]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_mcpcli_mcp", "x": 990, "y": 390, "width": 0, "height": 58,
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2.5, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204121, "version": 1, "versionNonce": 204122, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [0, -58]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "arr_mcpcli_mcp_t", "x": 1004, "y": 350, "width": 122, "height": 18,
+      "text": "loopback POST /mcp", "originalText": "loopback POST /mcp",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204123, "version": 1, "versionNonce": 204124, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "arr_mcp_svc", "x": 910, "y": 332, "width": 120, "height": 252,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204131, "version": 1, "versionNonce": 204132, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [-60, 0], [-60, 252]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_rest_svc", "x": 496, "y": 332, "width": 24, "height": 252,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.5, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204141, "version": 1, "versionNonce": 204142, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[-24, 0], [-24, 252], [-14, 252]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_svc_guard", "x": 878, "y": 676, "width": 18, "height": 0,
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204151, "version": 1, "versionNonce": 204152, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [18, 0]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_svc_repo", "x": 602, "y": 770, "width": 0, "height": 26,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204161, "version": 1, "versionNonce": 204162, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [0, 26]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_sim_repo", "x": 742, "y": 868, "width": 20, "height": 0,
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204171, "version": 1, "versionNonce": 204172, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [-20, 0]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "arr_sim_bus", "x": 950, "y": 868, "width": 16, "height": 0,
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204181, "version": 1, "versionNonce": 204182, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [16, 0]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+
+    {
+      "type": "arrow", "id": "arr_agent_bedrock", "x": 842, "y": 380, "width": 396, "height": 152,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2.2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204201, "version": 1, "versionNonce": 204202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [326, 0], [326, -152], [396, -152]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "arr_agent_bedrock_t", "x": 1144, "y": 206, "width": 94, "height": 18,
+      "text": "Converse", "originalText": "Converse",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204203, "version": 1, "versionNonce": 204204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "arr_repo_neon", "x": 722, "y": 940, "width": 516, "height": 470,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2.2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204211, "version": 1, "versionNonce": 204212, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [0, 14], [472, 14], [472, -470], [516, -470]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "arr_repo_neon_t", "x": 1146, "y": 448, "width": 90, "height": 18,
+      "text": "psycopg3", "originalText": "psycopg3",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204213, "version": 1, "versionNonce": 204214, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "arrow", "id": "arr_svc_meteo", "x": 878, "y": 736, "width": 360, "height": 62,
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204221, "version": 1, "versionNonce": 204222, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "points": [[0, 0], [10, 0], [10, 46], [282, 46], [282, -62], [360, -62]], "startBinding": null, "endBinding": null,
+      "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "text", "id": "arr_svc_meteo_t", "x": 1148, "y": 652, "width": 86, "height": 18,
+      "text": "HTTPS", "originalText": "HTTPS",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 204223, "version": 1, "versionNonce": 204224, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    }
+  ]
+}

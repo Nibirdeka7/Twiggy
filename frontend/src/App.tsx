@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { getToken } from "./api/client";
 import AppPage from "./pages/AppPage";
+import GroupOrderPage from "./pages/GroupOrderPage";
 import LoginPage from "./pages/LoginPage";
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -16,6 +17,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/group/:code" element={<GroupOrderPage />} />
         <Route
           path="/app"
           element={

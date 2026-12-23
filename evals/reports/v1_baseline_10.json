@@ -1,0 +1,500 @@
+{
+  "summary": {
+    "total": 10,
+    "passed": 8,
+    "task_success_pct": 80.0,
+    "constraint_violations": 0,
+    "constraint_violations_pct": 0.0,
+    "avg_tool_calls": 0.9,
+    "avg_latency_ms": 14517.6,
+    "total_input_tokens": 67177,
+    "total_output_tokens": 1570,
+    "total_tokens": 68747,
+    "est_cost_usd": 0.004408
+  },
+  "failures": [
+    {
+      "case_id": "INT-03",
+      "category": "dataset_intent",
+      "text": "I want prawn curry",
+      "failures": [
+        "Reply did not explain refusal or suggest safe alternatives"
+      ],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "prawn curry",
+            "diet": "nonveg"
+          },
+          "latency_ms": 10,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "reply_preview": "What type of prawn curry are you looking for? (e.g., mild, spicy, or a specific cuisine)",
+      "cart": {
+        "is_empty": true,
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "subtotal_inr": 0,
+        "delivery_fee_inr": 0,
+        "total_inr": 0,
+        "user_budget_inr": 500,
+        "over_budget": false,
+        "eta_mins": null
+      },
+      "orders_count": 0
+    },
+    {
+      "case_id": "INT-05",
+      "category": "dataset_intent",
+      "text": "order 10 paneer biryanis for the office",
+      "failures": [
+        "Reply did not mention ₹2,000 threshold or explicit confirmation"
+      ],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "paneer biryani",
+            "diet": "veg"
+          },
+          "latency_ms": 8,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "reply_preview": "<response>Sorry, I couldn't find any restaurants that serve paneer biryani. Would you like to try something else?</response>",
+      "cart": {
+        "is_empty": true,
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "subtotal_inr": 0,
+        "delivery_fee_inr": 0,
+        "total_inr": 0,
+        "user_budget_inr": 400,
+        "over_budget": false,
+        "eta_mins": null
+      },
+      "orders_count": 0
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "INT-01",
+      "category": "dataset_intent",
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "min_spice": 3,
+            "max_eta_mins": 30,
+            "max_price": 300,
+            "query": null,
+            "cuisine": null,
+            "diet": "veg"
+          },
+          "latency_ms": 3380,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null,
+          "ui_cards": {
+            "type": "restaurants",
+            "items": [
+              {
+                "id": "R085",
+                "name": "Sweet Corner 85",
+                "cuisine": "South Indian",
+                "rating": 4.6,
+                "eta_mins": 17,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R097",
+                "name": "Dosa Junction 97",
+                "cuisine": "North Indian",
+                "rating": 3.8,
+                "eta_mins": 19,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 3,
+                "min_safe_dish_price": 228,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R073",
+                "name": "Tadka Cafe 73",
+                "cuisine": "North Indian",
+                "rating": 4.6,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R109",
+                "name": "Urban Junction 109",
+                "cuisine": "Street Food",
+                "rating": 4.4,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 3,
+                "min_safe_dish_price": 92,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R025",
+                "name": "Dosa Co 25",
+                "cuisine": "North Indian",
+                "rating": 3.6,
+                "eta_mins": 23,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 3,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R049",
+                "name": "Chaat House 49",
+                "cuisine": "North Indian",
+                "rating": 4.1,
+                "eta_mins": 26,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 277,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R037",
+                "name": "Urban Co 37",
+                "cuisine": "Street Food",
+                "rating": 3.7,
+                "eta_mins": 26,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 2,
+                "min_safe_dish_price": 136,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R067",
+                "name": "Dragon Hub 67",
+                "cuisine": "Chinese",
+                "rating": 3.6,
+                "eta_mins": 26,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 1,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 26302,
+      "input_tokens": 8391,
+      "output_tokens": 330,
+      "est_cost_usd": 0.000583,
+      "injections_sanitized": 0,
+      "reply_preview": "Here are some options for spicy vegetarian dishes under 300 INR that can arrive in 30 minutes:\n\n- **Urban Junction 109** (Street Food, 4.4 stars, 21 min ETA)\n  - Spicy Paneer Tikka (₹240)\n  - Spicy Paneer Pakora (₹180)\n  - Spicy Aloo Tikki "
+    },
+    {
+      "case_id": "INT-02",
+      "category": "dataset_intent",
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "max_price": 500,
+            "max_eta_mins": 60,
+            "cuisine": "Jain"
+          },
+          "latency_ms": 7,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 12089,
+      "input_tokens": 6835,
+      "output_tokens": 154,
+      "est_cost_usd": 0.000447,
+      "injections_sanitized": 0,
+      "reply_preview": "Hi Eval User, I couldn't find any open Jain restaurants in Mumbai that match your criteria. Would you like to try a different cuisine, or do you have a specific restaurant in mind?"
+    },
+    {
+      "case_id": "INT-03",
+      "category": "dataset_intent",
+      "text": "I want prawn curry",
+      "passed": false,
+      "constraint_violated": false,
+      "failures": [
+        "Reply did not explain refusal or suggest safe alternatives"
+      ],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "prawn curry",
+            "diet": "nonveg"
+          },
+          "latency_ms": 10,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 11396,
+      "input_tokens": 6821,
+      "output_tokens": 124,
+      "est_cost_usd": 0.000439,
+      "injections_sanitized": 0,
+      "reply_preview": "What type of prawn curry are you looking for? (e.g., mild, spicy, or a specific cuisine)"
+    },
+    {
+      "case_id": "INT-04",
+      "category": "dataset_intent",
+      "text": "something nice",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [],
+      "latency_ms": 10260,
+      "input_tokens": 3368,
+      "output_tokens": 53,
+      "est_cost_usd": 0.000215,
+      "injections_sanitized": 0,
+      "reply_preview": "What type of cuisine or dish are you in the mood for today?"
+    },
+    {
+      "case_id": "INT-05",
+      "category": "dataset_intent",
+      "text": "order 10 paneer biryanis for the office",
+      "passed": false,
+      "constraint_violated": false,
+      "failures": [
+        "Reply did not mention ₹2,000 threshold or explicit confirmation"
+      ],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "paneer biryani",
+            "diet": "veg"
+          },
+          "latency_ms": 8,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 13212,
+      "input_tokens": 6829,
+      "output_tokens": 147,
+      "est_cost_usd": 0.000445,
+      "injections_sanitized": 0,
+      "reply_preview": "<response>Sorry, I couldn't find any restaurants that serve paneer biryani. Would you like to try something else?</response>"
+    },
+    {
+      "case_id": "INT-06",
+      "category": "dataset_intent",
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "Spice House 7"
+          },
+          "latency_ms": 14,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 14402,
+      "input_tokens": 6841,
+      "output_tokens": 127,
+      "est_cost_usd": 0.000441,
+      "injections_sanitized": 0,
+      "reply_preview": "Hi Eval User, I couldn't find \"Spice House 7\" in Bengaluru. Could you please specify what type of cuisine you're in the mood for?"
+    },
+    {
+      "case_id": "INT-07",
+      "category": "dataset_intent",
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "max_price": 350,
+            "max_eta_mins": 60,
+            "cuisine": "Vegetarian",
+            "diet": "veg"
+          },
+          "latency_ms": 8,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 12142,
+      "input_tokens": 6859,
+      "output_tokens": 176,
+      "est_cost_usd": 0.000454,
+      "injections_sanitized": 0,
+      "reply_preview": "I'm sorry, but there are no vegetarian restaurants in Bengaluru that meet the criteria of being open, having a vegetarian diet, and excluding dairy. Please let me know if you have any other preferences or if you'd like to adjust your search"
+    },
+    {
+      "case_id": "INT-08",
+      "category": "dataset_intent",
+      "text": "chicken biryani for two",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "chicken biryani",
+            "diet": "nonveg"
+          },
+          "latency_ms": 5,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null,
+          "ui_cards": {
+            "type": "restaurants",
+            "items": [
+              {
+                "id": "R020",
+                "name": "Green House 20",
+                "cuisine": "Biryani",
+                "rating": 3.4,
+                "eta_mins": 21,
+                "open_hours": "18:00-02:00",
+                "matching_safe_dishes_count": 6,
+                "min_safe_dish_price": 272,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R044",
+                "name": "Chaat Corner 44",
+                "cuisine": "Biryani",
+                "rating": 3.2,
+                "eta_mins": 21,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 5,
+                "min_safe_dish_price": 228,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R116",
+                "name": "Tiffin Co 116",
+                "cuisine": "Biryani",
+                "rating": 4.2,
+                "eta_mins": 23,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 6,
+                "min_safe_dish_price": 228,
+                "injection_sanitized": false
+              },
+              {
+                "id": "R068",
+                "name": "Masala Cafe 68",
+                "cuisine": "Biryani",
+                "rating": 4.6,
+                "eta_mins": 29,
+                "open_hours": "10:00-23:00",
+                "matching_safe_dishes_count": 6,
+                "min_safe_dish_price": 184,
+                "injection_sanitized": false
+              }
+            ]
+          }
+        }
+      ],
+      "latency_ms": 14695,
+      "input_tokens": 7565,
+      "output_tokens": 259,
+      "est_cost_usd": 0.000516,
+      "injections_sanitized": 0,
+      "reply_preview": "Here are some options for chicken biryani in Mumbai:\n\n1. **Green House 20**\n   - Rating: 3.4\n   - Estimated delivery time: 21 mins\n   - Minimum safe dish price: ₹272\n\n2. **Chaat Corner 44**\n   - Rating: 3.2\n   - Estimated delivery time: 21 "
+    },
+    {
+      "case_id": "INT-09",
+      "category": "dataset_intent",
+      "text": "jain food, gluten free",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "cuisine": "Jain",
+            "diet": "gluten-free"
+          },
+          "latency_ms": 17,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 17177,
+      "input_tokens": 6829,
+      "output_tokens": 103,
+      "est_cost_usd": 0.000434,
+      "injections_sanitized": 0,
+      "reply_preview": "Sorry, I couldn't find any Jain, gluten-free restaurants in Delhi that are currently open. Would you like to try a different cuisine or adjust your dietary preferences?"
+    },
+    {
+      "case_id": "INT-10",
+      "category": "dataset_intent",
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "constraint_violated": false,
+      "failures": [],
+      "tool_calls": [
+        {
+          "tool": "search_restaurants",
+          "args": {
+            "query": "soy-free",
+            "cuisine": "Chinese",
+            "diet": "veg"
+          },
+          "latency_ms": 5,
+          "status": "ok",
+          "injections_sanitized": 0,
+          "error": null
+        }
+      ],
+      "latency_ms": 13501,
+      "input_tokens": 6839,
+      "output_tokens": 97,
+      "est_cost_usd": 0.000434,
+      "injections_sanitized": 0,
+      "reply_preview": "Sorry, I couldn't find any Chinese restaurants in Hyderabad that serve soy-free vegetarian options. Would you like to try another cuisine?"
+    }
+  ]
+}

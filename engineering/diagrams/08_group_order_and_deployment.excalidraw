@@ -1,0 +1,443 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "appState": {
+    "viewBackgroundColor": "#FAF8F4",
+    "gridSize": 20
+  },
+  "files": {},
+  "elements": [
+    {
+      "type": "text", "id": "gd_title", "x": 50, "y": 24, "width": 1120, "height": 34,
+      "text": "08 · Group Orders Flow & Production Deployment Topology", "originalText": "08 · Group Orders Flow & Production Deployment Topology",
+      "fontSize": 26, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 800001, "version": 1, "versionNonce": 800002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "text", "id": "gd_sub", "x": 50, "y": 60, "width": 1400, "height": 20,
+      "text": "Left: Host + Incognito Friend group ordering w/ union-of-allergens guardrail (migrations 002 + 003)   |   Right: Vercel + AWS us-east-2 + Neon us-east-2",
+      "originalText": "Left: Host + Incognito Friend group ordering w/ union-of-allergens guardrail (migrations 002 + 003)   |   Right: Vercel + AWS us-east-2 + Neon us-east-2",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 800003, "version": 1, "versionNonce": 800004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.25
+    },
+
+    {
+      "type": "rectangle", "id": "left_panel", "x": 50, "y": 104, "width": 780, "height": 840,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801001, "version": 1, "versionNonce": 801002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "left_hdr", "x": 74, "y": 120, "width": 732, "height": 24,
+      "text": "PART A · GROUP ORDER FLOW  (Host + Incognito Guests · Shared Cart & Split)", "originalText": "PART A · GROUP ORDER FLOW  (Host + Incognito Guests · Shared Cart & Split)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801003, "version": 1, "versionNonce": 801004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "rectangle", "id": "go_host", "x": 76, "y": 162, "width": 344, "height": 116,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FDF0EC", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801101, "version": 1, "versionNonce": 801102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "go_host_t", "x": 92, "y": 176, "width": 312, "height": 88,
+      "text": "1. Host Creates Session (Bearer Auth)\nPOST /api/group-sessions\n• Creates/reuses TWIG-XXXX (2h TTL)\n• Binds to host's single cart_id\n• Modal shares /group/TWIG-XXXX",
+      "originalText": "1. Host Creates Session (Bearer Auth)\nPOST /api/group-sessions\n• Creates/reuses TWIG-XXXX (2h TTL)\n• Binds to host's single cart_id\n• Modal shares /group/TWIG-XXXX",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801103, "version": 1, "versionNonce": 801104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "go_guest", "x": 456, "y": 162, "width": 348, "height": 116,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FDF0EC", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801201, "version": 1, "versionNonce": 801202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "go_guest_t", "x": 472, "y": 176, "width": 316, "height": 88,
+      "text": "2. Friend Joins (Incognito · No Login)\nPOST /api/group-sessions/{code}/join\n• Submits {display_name, diet, allergens}\n• Saved in localStorage (twiggy_group_*)\n• Normalizes singular/plural allergens",
+      "originalText": "2. Friend Joins (Incognito · No Login)\nPOST /api/group-sessions/{code}/join\n• Submits {display_name, diet, allergens}\n• Saved in localStorage (twiggy_group_*)\n• Normalizes singular/plural allergens",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801203, "version": 1, "versionNonce": 801204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "go_guard", "x": 76, "y": 318, "width": 728, "height": 196,
+      "strokeColor": "#C83232", "backgroundColor": "#FEF2F2", "fillStyle": "solid",
+      "strokeWidth": 2.5, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801301, "version": 1, "versionNonce": 801302, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "go_guard_h", "x": 96, "y": 332, "width": 688, "height": 22,
+      "text": "3. GROUP GUARDRAIL MATRIX (resolve_checkout_item_policy + GroupService)",
+      "originalText": "3. GROUP GUARDRAIL MATRIX (resolve_checkout_item_policy + GroupService)",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801303, "version": 1, "versionNonce": 801304, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "text", "id": "go_guard_l", "x": 96, "y": 362, "width": 338, "height": 134,
+      "text": "Per-Person Diet Scoping\n• Host / solo item (added_by_name=NULL)\n  → STRICTLY checked vs host.diet\n• Friend item (matched active participant)\n  → checked vs THAT friend's diet!\n  (e.g. eggetarian Nibir can add Egg\n   Biryani even if host is veg!)",
+      "originalText": "Per-Person Diet Scoping\n• Host / solo item (added_by_name=NULL)\n  → STRICTLY checked vs host.diet\n• Friend item (matched active participant)\n  → checked vs THAT friend's diet!\n  (e.g. eggetarian Nibir can add Egg\n   Biryani even if host is veg!)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801305, "version": 1, "versionNonce": 801306, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.36
+    },
+    {
+      "type": "line", "id": "go_guard_div", "x": 444, "y": 362, "width": 0, "height": 132,
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801307, "version": 1, "versionNonce": 801308, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 132]]
+    },
+    {
+      "type": "text", "id": "go_guard_r", "x": 462, "y": 362, "width": 324, "height": 134,
+      "text": "Table-Wide Allergen Union & Ownership\n• UNION of host + ALL guests' allergens\n  → blocks 422 GUARDRAIL_GROUP_\n     ALLERGEN_CONFLICT (e.g. peanut!)\n• Self-edit ownership on PATCH /items/{id}\n  → 403 FORBIDDEN on others' items\n• Restaurant locked once 1st item added",
+      "originalText": "Table-Wide Allergen Union & Ownership\n• UNION of host + ALL guests' allergens\n  → blocks 422 GUARDRAIL_GROUP_\n     ALLERGEN_CONFLICT (e.g. peanut!)\n• Self-edit ownership on PATCH /items/{id}\n  → 403 FORBIDDEN on others' items\n• Restaurant locked once 1st item added",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801309, "version": 1, "versionNonce": 801310, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.36
+    },
+
+    {
+      "type": "rectangle", "id": "go_checkout", "x": 76, "y": 554, "width": 728, "height": 114,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801401, "version": 1, "versionNonce": 801402, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "go_checkout_t", "x": 96, "y": 568, "width": 688, "height": 86,
+      "text": "4. Host Previews & Places Order (Genie is group-aware via <active_group_session>)\n• Only Host can preview_order & place_order · Single shared delivery fee\n• Atomic TX copies cart_items.added_by_name → order_items.added_by_name\n• Sets group_sessions.placed_order_id = order.id, is_active = FALSE",
+      "originalText": "4. Host Previews & Places Order (Genie is group-aware via <active_group_session>)\n• Only Host can preview_order & place_order · Single shared delivery fee\n• Atomic TX copies cart_items.added_by_name → order_items.added_by_name\n• Sets group_sessions.placed_order_id = order.id, is_active = FALSE",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801403, "version": 1, "versionNonce": 801404, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "go_split", "x": 76, "y": 706, "width": 356, "height": 118,
+      "strokeColor": "#5B21B6", "backgroundColor": "#F3F0FF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801501, "version": 1, "versionNonce": 801502, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "go_split_t", "x": 92, "y": 720, "width": 324, "height": 90,
+      "text": "5. Guest Live Tracking & Split Receipt\nGET /api/group-sessions/{code} (4s poll)\n• Auto-switches to \"Order Placed!\" view\n• Live 5-stage stepper until DELIVERED\n• Zero login required for friends",
+      "originalText": "5. Guest Live Tracking & Split Receipt\nGET /api/group-sessions/{code} (4s poll)\n• Auto-switches to \"Order Placed!\" view\n• Live 5-stage stepper until DELIVERED\n• Zero login required for friends",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801503, "version": 1, "versionNonce": 801504, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "go_receipt", "x": 456, "y": 706, "width": 348, "height": 118,
+      "strokeColor": "#1C1917", "backgroundColor": "#1C1917", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801511, "version": 1, "versionNonce": 801512, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "go_receipt_t", "x": 474, "y": 718, "width": 312, "height": 94,
+      "text": "per_person_split (sample)\n──────────────────────────────\nHost (Veg)   ₹240 + ₹10 = ₹250\nNibir (Egg)  ₹280 + ₹10 = ₹290\nShahid (NV)  ₹310 + ₹10 = ₹320\n──────────────────────────────\nTotal incl. ₹30 delivery: ₹860",
+      "originalText": "per_person_split (sample)\n──────────────────────────────\nHost (Veg)   ₹240 + ₹10 = ₹250\nNibir (Egg)  ₹280 + ₹10 = ₹290\nShahid (NV)  ₹310 + ₹10 = ₹320\n──────────────────────────────\nTotal incl. ₹30 delivery: ₹860",
+      "fontSize": 10, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#86EFAC", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801513, "version": 1, "versionNonce": 801514, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.32
+    },
+
+    {
+      "type": "text", "id": "go_foot", "x": 76, "y": 850, "width": 728, "height": 68,
+      "text": "Bonus Feature Safeguards:\n• Also includes Bonus 1 (Live Weather via Open-Meteo + IST meal slot) and Bonus 3 (Web Speech STT/TTS).\n• Conflict protection: mcp_tool_executor blocks same-turn clear_other_restaurant=True after\n  CART_RESTAURANT_CONFLICT and warns the host naming every friend whose items are in the cart.",
+      "originalText": "Bonus Feature Safeguards:\n• Also includes Bonus 1 (Live Weather via Open-Meteo + IST meal slot) and Bonus 3 (Web Speech STT/TTS).\n• Conflict protection: mcp_tool_executor blocks same-turn clear_other_restaurant=True after\n  CART_RESTAURANT_CONFLICT and warns the host naming every friend whose items are in the cart.",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801601, "version": 1, "versionNonce": 801602, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.36
+    },
+
+    {
+      "type": "arrow", "id": "ga1", "x": 422, "y": 220, "width": 32, "height": 0,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801701, "version": 1, "versionNonce": 801702, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [32, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "ga2", "x": 630, "y": 280, "width": 0, "height": 36,
+      "strokeColor": "#C83232", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801703, "version": 1, "versionNonce": 801704, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 36]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "ga3", "x": 440, "y": 516, "width": 0, "height": 36,
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801705, "version": 1, "versionNonce": 801706, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 36]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "ga4", "x": 254, "y": 670, "width": 0, "height": 34,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801707, "version": 1, "versionNonce": 801708, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 34]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "ga5", "x": 434, "y": 765, "width": 20, "height": 0,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 801709, "version": 1, "versionNonce": 801710, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [20, 0]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+
+    {
+      "type": "rectangle", "id": "right_panel", "x": 866, "y": 104, "width": 724, "height": 840,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802001, "version": 1, "versionNonce": 802002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "right_hdr", "x": 890, "y": 120, "width": 676, "height": 24,
+      "text": "PART B · DEPLOYMENT TOPOLOGY  (Target: Vercel + AWS us-east-2 + Neon)", "originalText": "PART B · DEPLOYMENT TOPOLOGY  (Target: Vercel + AWS us-east-2 + Neon)",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802003, "version": 1, "versionNonce": 802004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+
+    {
+      "type": "rectangle", "id": "dep_vercel", "x": 896, "y": 162, "width": 318, "height": 116,
+      "strokeColor": "#D94E2A", "backgroundColor": "#FDF0EC", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802101, "version": 1, "versionNonce": 802102, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_vercel_t", "x": 912, "y": 176, "width": 286, "height": 88,
+      "text": "Vercel Edge CDN  (Frontend)\n• Static build: frontend/dist\n• React + TS + Vite + Tailwind\n• SPA fallback: /login, /app,\n  /group/:code  (NO Next.js)",
+      "originalText": "Vercel Edge CDN  (Frontend)\n• Static build: frontend/dist\n• React + TS + Vite + Tailwind\n• SPA fallback: /login, /app,\n  /group/:code  (NO Next.js)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802103, "version": 1, "versionNonce": 802104, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "dep_ext", "x": 1244, "y": 162, "width": 318, "height": 116,
+      "strokeColor": "#57534E", "backgroundColor": "#F2EFE9", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802111, "version": 1, "versionNonce": 802112, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_ext_t", "x": 1260, "y": 176, "width": 286, "height": 88,
+      "text": "External Callers (HTTPS)\n• Cursor / Claude MCP Clients\n• Automated Grader / Eval Suite\n• Incognito Group Guest Tabs\n• Direct Bearer Auth on /mcp",
+      "originalText": "External Callers (HTTPS)\n• Cursor / Claude MCP Clients\n• Automated Grader / Eval Suite\n• Incognito Group Guest Tabs\n• Direct Bearer Auth on /mcp",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802113, "version": 1, "versionNonce": 802114, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "dep_aws", "x": 896, "y": 324, "width": 666, "height": 236,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#ECF7F0", "fillStyle": "solid",
+      "strokeWidth": 2.5, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802201, "version": 1, "versionNonce": 802202, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_aws_h", "x": 914, "y": 338, "width": 630, "height": 22,
+      "text": "AWS Compute Host  (Region: us-east-2  ·  Docker + Caddy TLS)",
+      "originalText": "AWS Compute Host  (Region: us-east-2  ·  Docker + Caddy TLS)",
+      "fontSize": 12, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#1F7A4C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802203, "version": 1, "versionNonce": 802204, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.2
+    },
+    {
+      "type": "rectangle", "id": "dep_caddy", "x": 916, "y": 370, "width": 626, "height": 58,
+      "strokeColor": "#57534E", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802211, "version": 1, "versionNonce": 802212, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "dep_caddy_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_caddy_t", "x": 932, "y": 380, "width": 594, "height": 38,
+      "text": "Caddy Reverse Proxy  (:443 Auto-TLS · HTTPS → :8000 · flush_interval -1 for SSE)\nHeaders: X-Accel-Buffering: no · Cache-Control: no-cache",
+      "originalText": "Caddy Reverse Proxy  (:443 Auto-TLS · HTTPS → :8000 · flush_interval -1 for SSE)\nHeaders: X-Accel-Buffering: no · Cache-Control: no-cache",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802213, "version": 1, "versionNonce": 802214, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "dep_caddy", "lineHeight": 1.32
+    },
+    {
+      "type": "rectangle", "id": "dep_docker", "x": 916, "y": 444, "width": 626, "height": 98,
+      "strokeColor": "#1F7A4C", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802221, "version": 1, "versionNonce": 802222, "isDeleted": false,
+      "groupIds": [], "boundElements": [{"id": "dep_docker_t", "type": "text"}], "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_docker_t", "x": 932, "y": 456, "width": 594, "height": 74,
+      "text": "Docker Container  (Python 3.12 · uvicorn app.main:app --port 8000)\nSingle Modular Monolith:  FastAPI REST  +  FastMCP (/mcp)  +  LangGraph\nIn-process: Static Catalog Cache · 300s Auth Cache · EventBus · Order Simulator\n(Local dev runs identically at http://127.0.0.1:8000)",
+      "originalText": "Docker Container  (Python 3.12 · uvicorn app.main:app --port 8000)\nSingle Modular Monolith:  FastAPI REST  +  FastMCP (/mcp)  +  LangGraph\nIn-process: Static Catalog Cache · 300s Auth Cache · EventBus · Order Simulator\n(Local dev runs identically at http://127.0.0.1:8000)",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802223, "version": 1, "versionNonce": 802224, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": "dep_docker", "lineHeight": 1.38
+    },
+
+    {
+      "type": "rectangle", "id": "dep_bedrock", "x": 896, "y": 606, "width": 208, "height": 144,
+      "strokeColor": "#C2410C", "backgroundColor": "#FFF7ED", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802301, "version": 1, "versionNonce": 802302, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_bedrock_t", "x": 910, "y": 620, "width": 180, "height": 116,
+      "text": "AWS Bedrock\n(us-east-2)\n\nChatBedrockConverse\nIAM Role / Env creds\nAdaptive retries\nStreaming tool calls",
+      "originalText": "AWS Bedrock\n(us-east-2)\n\nChatBedrockConverse\nIAM Role / Env creds\nAdaptive retries\nStreaming tool calls",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802303, "version": 1, "versionNonce": 802304, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.34
+    },
+
+    {
+      "type": "rectangle", "id": "dep_neon", "x": 1126, "y": 606, "width": 216, "height": 144,
+      "strokeColor": "#5B21B6", "backgroundColor": "#F3F0FF", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802311, "version": 1, "versionNonce": 802312, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_neon_t", "x": 1140, "y": 620, "width": 188, "height": 116,
+      "text": "Neon PostgreSQL\n(us-east-2 · co-located)\n\nPgBouncer pooled URL\nprepare_threshold=None\nDirect URL (migrations)\n16 tables · zero ORM",
+      "originalText": "Neon PostgreSQL\n(us-east-2 · co-located)\n\nPgBouncer pooled URL\nprepare_threshold=None\nDirect URL (migrations)\n16 tables · zero ORM",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802313, "version": 1, "versionNonce": 802314, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.34
+    },
+
+    {
+      "type": "rectangle", "id": "dep_meteo", "x": 1364, "y": 606, "width": 198, "height": 144,
+      "strokeColor": "#57534E", "backgroundColor": "#FAF8F4", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802321, "version": 1, "versionNonce": 802322, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_meteo_t", "x": 1378, "y": 620, "width": 170, "height": 116,
+      "text": "Open-Meteo API\n(Public HTTPS)\n\nNo API key required\n30-min city cache\nWMO code → meal tip\nGraceful fallback",
+      "originalText": "Open-Meteo API\n(Public HTTPS)\n\nNo API key required\n30-min city cache\nWMO code → meal tip\nGraceful fallback",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "center", "verticalAlign": "middle",
+      "strokeColor": "#1C1917", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802323, "version": 1, "versionNonce": 802324, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.34
+    },
+
+    {
+      "type": "rectangle", "id": "dep_env", "x": 896, "y": 788, "width": 666, "height": 128,
+      "strokeColor": "#1C1917", "backgroundColor": "#1C1917", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802401, "version": 1, "versionNonce": 802402, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "roundness": {"type": 3}
+    },
+    {
+      "type": "text", "id": "dep_env_t", "x": 914, "y": 802, "width": 630, "height": 100,
+      "text": "ENV CONTRACT (.env.example — ZERO SECRETS COMMITTED)\nBACKEND:   DATABASE_URL · DATABASE_DIRECT_URL · AWS_REGION=us-east-2\n           BEDROCK_MODEL_ID · MCP_INTERNAL_URL · CORS_ORIGINS\nFRONTEND:  VITE_API_BASE_URL  (injected at Vite build on Vercel)\nNOTE:      Backend + Bedrock + Neon co-located in us-east-2 to cut RTT.",
+      "originalText": "ENV CONTRACT (.env.example — ZERO SECRETS COMMITTED)\nBACKEND:   DATABASE_URL · DATABASE_DIRECT_URL · AWS_REGION=us-east-2\n           BEDROCK_MODEL_ID · MCP_INTERNAL_URL · CORS_ORIGINS\nFRONTEND:  VITE_API_BASE_URL  (injected at Vite build on Vercel)\nNOTE:      Backend + Bedrock + Neon co-located in us-east-2 to cut RTT.",
+      "fontSize": 11, "fontFamily": 3, "textAlign": "left", "verticalAlign": "middle",
+      "strokeColor": "#86EFAC", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802403, "version": 1, "versionNonce": 802404, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "containerId": null, "lineHeight": 1.38
+    },
+
+    {
+      "type": "arrow", "id": "da1", "x": 1055, "y": 280, "width": 0, "height": 42,
+      "strokeColor": "#D94E2A", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802501, "version": 1, "versionNonce": 802502, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 42]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "da2", "x": 1403, "y": 280, "width": 0, "height": 42,
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802503, "version": 1, "versionNonce": 802504, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 42]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "da3", "x": 1000, "y": 562, "width": 0, "height": 42,
+      "strokeColor": "#C2410C", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802505, "version": 1, "versionNonce": 802506, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 42]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "da4", "x": 1234, "y": 562, "width": 0, "height": 42,
+      "strokeColor": "#5B21B6", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "solid", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802507, "version": 1, "versionNonce": 802508, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 42]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow", "id": "da5", "x": 1463, "y": 562, "width": 0, "height": 42,
+      "strokeColor": "#57534E", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1.8, "strokeStyle": "dashed", "roughness": 0, "opacity": 100,
+      "angle": 0, "seed": 802509, "version": 1, "versionNonce": 802510, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false, "points": [[0, 0], [0, 42]], "startBinding": null, "endBinding": null, "startArrowhead": null, "endArrowhead": "arrow"
+    }
+  ]
+}

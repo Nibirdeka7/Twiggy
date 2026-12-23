@@ -58,10 +58,12 @@ export interface CartItemOut {
   quantity: number;
   line_total_inr: number;
   prep_minutes: number;
+  added_by_name?: string | null;
 }
 
 export interface CartOut {
   is_empty: boolean;
+  cart_id?: string | null;
   restaurant_id: string | null;
   restaurant_name: string | null;
   items: CartItemOut[];
@@ -70,7 +72,17 @@ export interface CartOut {
   total_inr: number;
   user_budget_inr: number;
   over_budget: boolean;
+  requires_high_value_reconfirm?: boolean;
+  high_value_warning?: string | null;
   eta_mins: number | null;
+}
+
+export interface AddCartItemPayload {
+  restaurant_id: string;
+  dish_id: string;
+  quantity?: number;
+  mode?: "increment" | "set";
+  clear_other_restaurant?: boolean;
 }
 
 export interface OrderItemOut {
@@ -79,6 +91,7 @@ export interface OrderItemOut {
   unit_price_inr: number;
   quantity: number;
   line_total_inr: number;
+  added_by_name?: string | null;
 }
 
 export interface OrderEventOut {
@@ -154,12 +167,134 @@ export interface UsageMeta {
   injections_sanitized?: number;
 }
 
+export interface OrderStatusMeta {
+  order_id: string;
+  status: string;
+  remaining_eta_mins?: number;
+}
+
 export interface ChatMessage {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "status";
   content: string;
   tool_calls?: ToolCallTrace[];
+  active_tools?: string[];
   preview?: OrderPreviewOut | null;
   usage?: UsageMeta | null;
+  status_meta?: OrderStatusMeta;
   isStreaming?: boolean;
+}
+
+export interface RecommendationContext {
+  city: string;
+  temp_c: number | null;
+  condition: string;
+  emoji?: string;
+  meal_slot: string;
+  badge_text: string;
+  suggestion_prompt: string;
+  is_fallback?: boolean;
+}
+
+export interface GroupParticipantOut {
+  id: string;
+  display_name: string;
+  diet: DietType | string;
+  allergens: string[];
+  joined_at: string;
+}
+
+export interface GroupSampleDish {
+  id: string;
+  name: string;
+  price: number;
+  spice_level: number;
+  jain_friendly: boolean;
+}
+
+export interface GroupRestaurantSummaryOut {
+  id: string;
+  name: string;
+  cuisine: string;
+  rating: number;
+  eta_mins: number;
+  matching_safe_dishes_count: number;
+  min_safe_dish_price: number | null;
+  sample_dishes: GroupSampleDish[];
+}
+
+export interface PerPersonSplitOut {
+  name: string;
+  subtotal_inr: number;
+  delivery_share_inr: number;
+  total_inr: number;
+}
+
+export interface GroupPlacedOrderOut {
+  order_id: string;
+  status: string;
+  restaurant_name: string;
+  eta_mins: number;
+  remaining_eta_mins: number;
+  subtotal_inr: number;
+  delivery_fee_inr: number;
+  total_inr: number;
+  items: OrderItemOut[];
+  timeline: OrderEventOut[];
+  per_person_split: PerPersonSplitOut[];
+}
+
+export interface GroupDishOut {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  veg_type: "veg" | "egg" | "nonveg" | string;
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  rating: number;
+  eta_mins?: number | null;
+  blocked_reason?: string | null;
+}
+
+export interface GroupMenuOut {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  combined_allergens: string[];
+  safe_dishes: GroupDishOut[];
+  blocked_dishes: GroupDishOut[];
+  blocked_count: number;
+}
+
+export interface GroupSessionHostOut {
+  code: string;
+  share_url: string;
+  host_name: string;
+  city: string;
+  is_active: boolean;
+  expires_at: string;
+  participants: GroupParticipantOut[];
+  combined_allergens: string[];
+  cart: CartOut;
+  per_person_split: PerPersonSplitOut[];
+}
+
+export interface GroupSessionPublicOut {
+  code: string;
+  host_name: string;
+  city: string;
+  is_active: boolean;
+  expires_at: string;
+  current_restaurant_id: string | null;
+  current_restaurant_name: string | null;
+  restaurant?: GroupRestaurantSummaryOut | null;
+  participants: GroupParticipantOut[];
+  combined_allergens: string[];
+  cart: CartOut;
+  per_person_split: PerPersonSplitOut[];
+  restaurants: GroupRestaurantSummaryOut[];
+  placed_order?: GroupPlacedOrderOut | null;
 }

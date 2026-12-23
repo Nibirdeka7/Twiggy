@@ -42,7 +42,7 @@ class CartRepository:
                     SELECT c.id AS cart_id, c.user_id, c.restaurant_id,
                            r.name AS restaurant_name, r.lat AS restaurant_lat,
                            r.lng AS restaurant_lng, r.is_open AS restaurant_is_open,
-                           ci.id AS item_id, ci.dish_id, ci.quantity,
+                           ci.id AS item_id, ci.dish_id, ci.quantity, ci.added_by_name,
                            d.name AS dish_name, d.veg_type, d.jain_friendly,
                            d.spice_level, d.allergens, d.price AS unit_price_inr,
                            d.prep_minutes
@@ -103,6 +103,7 @@ class CartRepository:
         quantity: int,
         mode: str,
         clear_other_restaurant: bool = False,
+        added_by_name: str | None = None,
     ) -> None:
         """Mutate cart_items and update carts.restaurant_id in 1 round-trip on the common path."""
         async with self._pool.connection() as conn:
@@ -141,10 +142,10 @@ class CartRepository:
                         )
                         await cur.execute(
                             """
-                            INSERT INTO cart_items (cart_id, dish_id, quantity)
-                            VALUES (%s, %s, %s)
+                            INSERT INTO cart_items (cart_id, dish_id, quantity, added_by_name)
+                            VALUES (%s, %s, %s, %s)
                             """,
-                            (cart_id, dish_id, min(50, quantity)),
+                            (cart_id, dish_id, min(50, quantity), added_by_name),
                         )
                         await cur.execute(
                             "UPDATE carts SET restaurant_id = %s, updated_at = NOW() WHERE id = %s",
@@ -156,33 +157,37 @@ class CartRepository:
                     await cur.execute(
                         """
                         WITH upserted AS (
-                            INSERT INTO cart_items (cart_id, dish_id, quantity)
-                            VALUES (%s, %s, %s)
+                            INSERT INTO cart_items (cart_id, dish_id, quantity, added_by_name)
+                            VALUES (%s, %s, %s, %s)
                             ON CONFLICT (cart_id, dish_id)
-                            DO UPDATE SET quantity = LEAST(50, EXCLUDED.quantity)
+                            DO UPDATE SET
+                                quantity = LEAST(50, EXCLUDED.quantity),
+                                added_by_name = COALESCE(EXCLUDED.added_by_name, cart_items.added_by_name)
                             RETURNING id
                         )
                         UPDATE carts
                         SET restaurant_id = %s, updated_at = NOW()
                         WHERE id = %s
                         """,
-                        (cart_id, dish_id, quantity, restaurant_id, cart_id),
+                        (cart_id, dish_id, quantity, added_by_name, restaurant_id, cart_id),
                     )
                 else:
                     await cur.execute(
                         """
                         WITH upserted AS (
-                            INSERT INTO cart_items (cart_id, dish_id, quantity)
-                            VALUES (%s, %s, %s)
+                            INSERT INTO cart_items (cart_id, dish_id, quantity, added_by_name)
+                            VALUES (%s, %s, %s, %s)
                             ON CONFLICT (cart_id, dish_id)
-                            DO UPDATE SET quantity = LEAST(50, cart_items.quantity + EXCLUDED.quantity)
+                            DO UPDATE SET
+                                quantity = LEAST(50, cart_items.quantity + EXCLUDED.quantity),
+                                added_by_name = COALESCE(EXCLUDED.added_by_name, cart_items.added_by_name)
                             RETURNING id
                         )
                         UPDATE carts
                         SET restaurant_id = %s, updated_at = NOW()
                         WHERE id = %s
                         """,
-                        (cart_id, dish_id, quantity, restaurant_id, cart_id),
+                        (cart_id, dish_id, quantity, added_by_name, restaurant_id, cart_id),
                     )
 
     async def get_item_for_user(self, *, item_id: str, user_id: str) -> dict[str, Any] | None:
@@ -192,7 +197,7 @@ class CartRepository:
                 await cur.execute(
                     """
                     SELECT ci.id AS item_id, ci.cart_id, ci.dish_id, ci.quantity,
-                           c.restaurant_id
+                           ci.added_by_name, c.restaurant_id
                     FROM cart_items ci
                     JOIN carts c ON c.id = ci.cart_id
                     WHERE ci.id = %s AND c.user_id = %s

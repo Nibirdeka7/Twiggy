@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -18,7 +20,11 @@ class RestaurantOut(BaseModel):
     eta_mins: int
     matching_safe_dishes_count: int = 0
     min_safe_dish_price: int | None = None
+    sample_dishes: list[dict[str, Any]] = Field(default_factory=list)
     injection_sanitized: bool = False
+
+
+RestaurantSummaryOut = RestaurantOut
 
 
 class SearchRestaurantsOut(BaseModel):
@@ -26,6 +32,13 @@ class SearchRestaurantsOut(BaseModel):
     count: int
     applied_guardrails: dict[str, object] = Field(default_factory=dict)
     restaurants: list[RestaurantOut] = Field(default_factory=list)
+    blocked_by_allergens: list[str] = Field(default_factory=list)
+    blocked_by_diet: list[str] = Field(default_factory=list)
+    blocked_reason: str | None = None
+    unavailable_reason: str | None = None
+    available_cuisines_in_city: list[str] = Field(default_factory=list)
+    fallback_note: str | None = None
+    hint: str | None = None
 
 
 class DishOut(BaseModel):

@@ -13,11 +13,23 @@ from app.agent.client.mcp_client import open_mcp_session
 from app.agent.graph import genie_graph
 from app.agent.utils.thinking_filter import strip_thinking_tags
 from app.repositories.chat_repo import ChatRepository
+from app.repositories.group_repo import GroupRepository
+from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.services.cart_service import CartService
 from app.services.order_service import OrderService
+from app.services.weather_service import WeatherService
 
 logger = logging.getLogger("twiggy.agent")
+
+
+def _format_exception_tree(exc: BaseException) -> str:
+    """Recursively unpack BaseExceptionGroup / ExceptionGroup so root errors are never hidden."""
+    if hasattr(exc, "exceptions") and isinstance(exc.exceptions, (tuple, list)):
+        sub = "; ".join(_format_exception_tree(e) for e in exc.exceptions)
+        return f"{type(exc).__name__}({sub})"
+    cause = f" <- {_format_exception_tree(exc.__cause__)}" if exc.__cause__ else ""
+    return f"{type(exc).__name__}: {exc}{cause}"
 
 
 def _extract_reply_text(content: Any) -> str:
@@ -67,6 +79,9 @@ async def run_genie_sse(
     chat_repo: ChatRepository,
     cart_service: CartService,
     order_service: OrderService,
+    restaurant_repo: RestaurantRepository | None = None,
+    weather_service: WeatherService | None = None,
+    group_repo: GroupRepository | None = None,
 ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
     """Yield (event_name, payload) tuples for POST /api/chat SSE streaming."""
     conv_id = await chat_repo.ensure_conversation(
@@ -82,11 +97,55 @@ async def run_genie_sse(
         content=message,
     )
 
-    initial_cart, order_list = await asyncio.gather(
-        cart_service.view_cart(user),
-        order_service.list_orders(user),
-    )
+    async def _safe_weather() -> dict[str, Any] | None:
+        if weather_service is None:
+            return None
+        try:
+            cuisines = (
+                await restaurant_repo.get_open_cuisines_in_city(user.city)
+                if restaurant_repo is not None
+                else []
+            )
+            return await weather_service.get_context(user, available_cuisines=cuisines)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Skipping weather context for conv=%s: %s", conv_id, exc)
+            return None
+
+    try:
+        initial_cart, order_list, weather_time_context = await asyncio.gather(
+            cart_service.view_cart(user),
+            order_service.list_orders(user),
+            _safe_weather(),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Pre-run DB fetch error for conv=%s: %s", conv_id, exc)
+        yield ("error", {"code": "CONTEXT_LOAD_ERROR", "message": f"Failed to load user context: {exc}"})
+        return
     past_orders_summary = _summarize_past_orders(order_list.items, limit=3)
+
+    active_group_session: dict[str, Any] | None = None
+    if group_repo is not None and initial_cart.cart_id:
+        try:
+            gctx = await group_repo.get_active_group_context_for_cart(
+                initial_cart.cart_id,
+                host_allergens=user.allergens,
+            )
+            if gctx is not None:
+                active_group_session = {
+                    "code": gctx["code"],
+                    "participants": gctx.get("participant_rows") or [],
+                    "combined_allergens": gctx.get("combined_allergens") or [],
+                    "cart_items_by_person": [
+                        {
+                            "dish_id": i.dish_id,
+                            "dish_name": i.dish_name,
+                            "added_by_name": i.added_by_name or user.name,
+                        }
+                        for i in initial_cart.items
+                    ],
+                }
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Skipping active group context for conv=%s: %s", conv_id, exc)
 
     event_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
@@ -110,6 +169,8 @@ async def run_genie_sse(
                         "user_profile": user.model_dump(),
                         "cart_snapshot": initial_cart.model_dump(),
                         "past_orders_summary": past_orders_summary,
+                        "weather_time_context": weather_time_context,
+                        "active_group_session": active_group_session,
                         "mcp_tools": mcp_tools,
                     }
                 }
@@ -135,12 +196,13 @@ async def run_genie_sse(
     await task
 
     if run_error is not None:
-        logger.warning("Genie run error for conv=%s: %s", conv_id, run_error)
+        detail = _format_exception_tree(run_error)
+        logger.warning("Genie run error for conv=%s: %s", conv_id, detail)
         yield (
             "error",
             {
                 "code": "AGENT_ERROR",
-                "message": f"Genie failed to respond: {run_error}",
+                "message": f"Genie failed to respond: {detail}",
             },
         )
         return
@@ -161,11 +223,14 @@ async def run_genie_sse(
     usage = dict(final_state.get("turn_usage") or {})
     usage["injections_sanitized"] = int(final_state.get("turn_injections_sanitized") or 0)
 
-    await chat_repo.append_message(
-        conversation_id=conv_id,
-        role="assistant",
-        content=reply,
-        tool_traces=traces,
-        usage_meta=usage,
-    )
+    try:
+        await chat_repo.append_message(
+            conversation_id=conv_id,
+            role="assistant",
+            content=reply,
+            tool_traces=traces,
+            usage_meta=usage,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Failed to persist assistant message conv=%s: %s", conv_id, exc)
     yield ("done", {"conversation_id": conv_id, "usage": usage})

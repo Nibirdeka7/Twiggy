@@ -14,13 +14,19 @@ from app.api.deps import (
     get_cart_service,
     get_chat_repo,
     get_current_user,
+    get_group_repo,
     get_order_service,
+    get_restaurant_repo,
+    get_weather_service,
 )
 from app.repositories.chat_repo import ChatRepository
+from app.repositories.group_repo import GroupRepository
+from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.chat import ChatRequest, ConversationOut, MessageOut
 from app.services.cart_service import CartService
 from app.services.order_service import OrderService
+from app.services.weather_service import WeatherService
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -37,6 +43,9 @@ async def chat_stream(
     chat_repo: ChatRepository = Depends(get_chat_repo),
     cart_service: CartService = Depends(get_cart_service),
     order_service: OrderService = Depends(get_order_service),
+    restaurant_repo: RestaurantRepository = Depends(get_restaurant_repo),
+    weather_service: WeatherService = Depends(get_weather_service),
+    group_repo: GroupRepository = Depends(get_group_repo),
 ) -> StreamingResponse:
     # Validate ownership & ensure conversation before opening the SSE stream.
     conv_id = await chat_repo.ensure_conversation(
@@ -55,10 +64,15 @@ async def chat_stream(
                 chat_repo=chat_repo,
                 cart_service=cart_service,
                 order_service=order_service,
+                restaurant_repo=restaurant_repo,
+                weather_service=weather_service,
+                group_repo=group_repo,
             ):
                 yield _format_sse(event_name, payload)
         except asyncio.CancelledError:
             return
+        except Exception as exc:  # noqa: BLE001
+            yield _format_sse("error", {"code": "STREAM_ERROR", "message": str(exc)})
 
     return StreamingResponse(
         event_generator(),

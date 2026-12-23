@@ -19,6 +19,9 @@ def strip_thinking_tags(text: str) -> str:
     return cleaned.strip()
 
 
+strip_thinking = strip_thinking_tags
+
+
 def _longest_tag_prefix_len(buf_lower: str, tag: str) -> int:
     """Return length of longest suffix of buf_lower that is a strict prefix of tag."""
     max_check = min(len(buf_lower), len(tag) - 1)

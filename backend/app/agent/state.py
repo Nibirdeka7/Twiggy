@@ -17,8 +17,10 @@ class GenieState(TypedDict, total=False):
     last_added_dish_id: str | None
     last_shown_restaurants: list[dict[str, Any]]
     last_shown_dishes: list[dict[str, Any]]
+    known_safe_dishes: dict[str, list[str]]
     active_confirmation_id: str | None
     preview_total_inr: int | None
+    preview_cart_hash: str | None
     awaiting_confirmation: bool
     requires_high_value_reconfirm: bool
     user_confirmed_preview: bool
@@ -29,10 +31,13 @@ class GenieState(TypedDict, total=False):
     user_profile: dict[str, Any]
     cart_snapshot: dict[str, Any]
     past_orders_summary: list[dict[str, Any]]
+    weather_time_context: dict[str, Any] | None
+    active_group_session: dict[str, Any] | None
     turn_tool_steps: int
     turn_tool_traces: list[dict[str, Any]]
     turn_usage: dict[str, Any]
     turn_injections_sanitized: int
+    turn_restaurant_conflict: bool
     gate_blocked: bool
     approved_place_order_args: dict[str, Any] | None
     last_tool_messages: list[dict[str, Any]]

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Flame, Sparkles } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, setToken } from "../api/client";
@@ -9,7 +9,7 @@ const ALLERGENS = ["peanut", "tree_nut", "gluten", "soy", "dairy", "egg", "shell
 const DIETS: { value: DietType; label: string }[] = [
   { value: "veg", label: "Veg" },
   { value: "jain", label: "Jain" },
-  { value: "eggetarian", label: "Eggetarian" },
+  { value: "eggetarian", label: "Egg" },
   { value: "nonveg", label: "Non-Veg" },
 ];
 
@@ -64,119 +64,126 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
-      <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-xs p-6">
-        <div className="mb-6">
-          <div className="inline-flex items-center gap-2 text-orange-600 font-bold text-xl tracking-tight">
-            <span>Twiggy Genie</span>
-            <span className="text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-200 px-2 py-0.5 rounded-full">
-              v0.3
+    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917] flex items-center justify-center px-5 py-12">
+      <div className="w-full max-w-[920px] grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
+        {/* Editorial Left Copy */}
+        <div className="md:col-span-5 space-y-4">
+          <div className="inline-flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/20 text-[#D94E2A] flex items-center justify-center">
+              <Flame className="w-4 h-4" strokeWidth={2.2} />
+            </div>
+            <span className="font-display text-2xl font-semibold tracking-[-0.015em]">
+              Twiggy Genie
             </span>
           </div>
-          <p className="text-sm text-gray-500 mt-1">
-            MCP-powered conversational food ordering on AWS Bedrock &amp; Neon PG.
+          <h1 className="font-display text-4xl font-semibold leading-[1.15] tracking-[-0.025em] text-[#1C1917]">
+            Thoughtful meals, safely ordered by conversation.
+          </h1>
+          <p className="text-sm leading-relaxed text-[#57534E]">
+            Deterministic diet and allergen guardrails enforced on every search, group cart, and checkout — powered by MCP and AWS Bedrock.
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={handleDemoUser}
-          className="w-full mb-5 inline-flex items-center justify-center gap-2 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 font-medium text-sm py-2.5 transition disabled:opacity-60 cursor-pointer"
-        >
-          <Sparkles className="w-4 h-4" />
-          Demo User (Bengaluru · Veg · No Peanuts)
-        </button>
-
-        <div className="relative mb-5">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-200" />
-          </div>
-          <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-            <span className="bg-white px-2 text-gray-400">Or continue with email</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 bg-gray-100 rounded-lg p-1 mb-5">
+        {/* Clean Elevated Card */}
+        <div className="md:col-span-7 bg-white border border-[#E6E1D6] rounded-3xl shadow-[0_12px_40px_rgba(28,25,23,0.06)] p-7 max-w-md w-full md:ml-auto">
           <button
             type="button"
-            onClick={() => {
-              setTab("login");
-              setError(null);
-            }}
-            className={`py-2 text-sm font-medium rounded-md transition cursor-pointer ${
-              tab === "login"
-                ? "bg-white text-gray-900 shadow-xs"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
+            disabled={submitting}
+            onClick={handleDemoUser}
+            className="w-full mb-5 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] hover:bg-[#F2EFE9] text-[#1C1917] font-medium text-sm py-2.5 transition disabled:opacity-60 cursor-pointer"
           >
-            Login
+            <Sparkles className="w-4 h-4 text-[#D94E2A]" />
+            Try Instant Demo (Bengaluru · Veg · No Peanuts)
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab("signup");
-              setError(null);
-            }}
-            className={`py-2 text-sm font-medium rounded-md transition cursor-pointer ${
-              tab === "signup"
-                ? "bg-white text-gray-900 shadow-xs"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Sign up
-          </button>
-        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {tab === "signup" && (
+          <div className="relative mb-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[#F2EFE9]" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase tracking-[0.06em]">
+              <span className="bg-white px-3 text-[#A8A29E]">Or with email</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 bg-[#F2EFE9] rounded-xl p-1 mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("login");
+                setError(null);
+              }}
+              className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                tab === "login"
+                  ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.06)]"
+                  : "text-[#57534E] hover:text-[#1C1917]"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("signup");
+                setError(null);
+              }}
+              className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                tab === "signup"
+                  ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.06)]"
+                  : "text-[#57534E] hover:text-[#1C1917]"
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {tab === "signup" && (
+              <div>
+                <label className="block text-xs font-medium text-[#57534E] mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
+                />
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Name</label>
+              <label className="block text-xs font-medium text-[#57534E] mb-1">Email</label>
               <input
-                type="text"
+                type="email"
                 required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Aarav Sharma"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
               />
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-medium text-[#57534E] mb-1">Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-            />
-          </div>
-
-          {tab === "signup" && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
+            {tab === "signup" && (
+              <>
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">City</label>
+                  <label className="block text-xs font-medium text-[#57534E] mb-1">City</label>
                   <select
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
                   >
                     {CITIES.map((c) => (
                       <option key={c} value={c}>
@@ -187,62 +194,67 @@ export default function LoginPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Diet</label>
-                  <select
-                    value={diet}
-                    onChange={(e) => setDiet(e.target.value as DietType)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
+                  <label className="block text-xs font-medium text-[#57534E] mb-1.5">Diet</label>
+                  <div className="grid grid-cols-4 gap-1 bg-[#F2EFE9] p-1 rounded-xl">
                     {DIETS.map((d) => (
-                      <option key={d.value} value={d.value}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                  Allergens (optional)
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ALLERGENS.map((item) => {
-                    const active = allergens.includes(item);
-                    return (
                       <button
-                        key={item}
+                        key={d.value}
                         type="button"
-                        onClick={() => toggleAllergen(item)}
-                        className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
-                          active
-                            ? "bg-rose-600 text-white border-rose-600"
-                            : "bg-white text-gray-600 border-gray-300 hover:border-rose-400"
+                        onClick={() => setDiet(d.value)}
+                        className={`py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                          diet === d.value
+                            ? "bg-[#1F7A4C] text-white shadow-xs"
+                            : "text-[#57534E] hover:text-[#1C1917]"
                         }`}
                       >
-                        {item}
+                        {d.label}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#57534E] mb-1.5">
+                    Allergens (optional)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALLERGENS.map((item) => {
+                      const active = allergens.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleAllergen(item)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer capitalize ${
+                            active
+                              ? "bg-[#FEF2F2] text-[#C83232] border-[#C83232]/40"
+                              : "bg-white text-[#57534E] border-[#E6E1D6] hover:border-[#C83232]/40"
+                          }`}
+                        >
+                          {item.replace("_", " ")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <div className="rounded-xl bg-[#FEF2F2] border border-[#C83232]/25 px-3 py-2 text-xs text-[#C83232]">
+                {error}
               </div>
-            </>
-          )}
+            )}
 
-          {error && (
-            <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-medium text-sm py-2.5 rounded-lg transition cursor-pointer"
-          >
-            {submitting ? "Please wait..." : tab === "login" ? "Sign in" : "Create account"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
+            >
+              {submitting ? "Please wait..." : tab === "login" ? "Sign In" : "Create Account"}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

@@ -20,8 +20,8 @@ def create_llm() -> ChatBedrockConverse:
 
     boto_config = Config(
         connect_timeout=5,
-        read_timeout=30,
-        retries={"max_attempts": 4, "mode": "adaptive"},
+        read_timeout=45,
+        retries={"max_attempts": 8, "mode": "adaptive"},
     )
     kwargs: dict[str, Any] = {
         "model": settings.bedrock_model_id,

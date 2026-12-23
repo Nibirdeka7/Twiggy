@@ -111,7 +111,100 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
         for res in read_results:
             results_by_id[res["call_id"]] = res
 
+    known_safe_dishes: dict[str, list[str]] = state.get("known_safe_dishes") or {}
+    cart_snap = state.get("cart_snapshot") or {}
+    cart_items = list(cart_snap.get("items") or [])
+    cart_rest_id = str(cart_snap.get("restaurant_id") or "")
+    cart_dish_ids = {str(i.get("dish_id")) for i in cart_items if i.get("dish_id")}
+    cart_nonempty = (not bool(cart_snap.get("is_empty", True))) and len(cart_items) > 0
+    conflict_this_turn = bool(state.get("turn_restaurant_conflict"))
+
     for tc in write_calls:
+        name = tc["name"]
+        args = dict(tc.get("args") or {})
+        call_id = tc.get("id") or name
+
+        if name == "add_to_cart":
+            req_rest = str(args.get("restaurant_id") or "").strip()
+            req_dish = str(args.get("dish_id") or "").strip()
+            qty = args.get("quantity", 1)
+            mode = args.get("mode", "increment")
+            clear_other = bool(args.get("clear_other_restaurant", False))
+
+            if clear_other and conflict_this_turn:
+                block_msg = (
+                    "Do NOT clear the existing cart automatically in the same turn. "
+                    "Stop and ask the user explicitly whether they want to clear their current items "
+                    "(mentioning any friend-added group items) and switch restaurants."
+                )
+                results_by_id[call_id] = {
+                    "call_id": call_id,
+                    "name": name,
+                    "args": args,
+                    "content": json.dumps({"error": block_msg}),
+                    "status": "blocked",
+                    "latency_ms": 0,
+                    "error": block_msg,
+                }
+                continue
+
+            in_known = req_dish in (known_safe_dishes.get(req_rest) or [])
+            in_cart = req_dish in cart_dish_ids and (not cart_rest_id or cart_rest_id == req_rest)
+            if not in_known and not in_cart:
+                block_msg = (
+                    f"Dish ID '{req_dish}' has not been fetched for restaurant '{req_rest}'. "
+                    f"Call get_menu(restaurant_id='{req_rest}') first and pick an exact dish_id from safe_dishes."
+                )
+                results_by_id[call_id] = {
+                    "call_id": call_id,
+                    "name": name,
+                    "args": args,
+                    "content": json.dumps({"error": block_msg}),
+                    "status": "blocked",
+                    "latency_ms": 0,
+                    "error": block_msg,
+                }
+                continue
+
+            res = await _run_single_tool(
+                tc=tc,
+                bearer_token=bearer_token,
+                mcp_session=mcp_session,
+                approved_place_order_args=approved_args,
+                sse_emit=sse_emit,
+            )
+            results_by_id[res["call_id"]] = res
+            if res["status"] == "ok":
+                if mode == "set" and int(qty) == 0:
+                    cart_dish_ids.discard(req_dish)
+                    if not cart_dish_ids:
+                        cart_nonempty = False
+                else:
+                    cart_dish_ids.add(req_dish)
+                    cart_rest_id = req_rest
+                    cart_nonempty = True
+            elif "CART_RESTAURANT_CONFLICT" in (res.get("content") or "") or "CART_RESTAURANT_CONFLICT" in (
+                res.get("error") or ""
+            ):
+                conflict_this_turn = True
+            continue
+
+        if name == "preview_order" and not cart_nonempty:
+            block_msg = (
+                "Cart is currently empty. Call add_to_cart with an exact verified dish_id "
+                "before calling preview_order."
+            )
+            results_by_id[call_id] = {
+                "call_id": call_id,
+                "name": name,
+                "args": args,
+                "content": json.dumps({"error": block_msg}),
+                "status": "blocked",
+                "latency_ms": 0,
+                "error": block_msg,
+            }
+            continue
+
         res = await _run_single_tool(
             tc=tc,
             bearer_token=bearer_token,
@@ -139,5 +232,6 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
     return {
         "messages": tool_messages,
         "turn_tool_steps": steps + len(ordered_results),
+        "turn_restaurant_conflict": conflict_this_turn,
         "last_tool_messages": ordered_results,
     }

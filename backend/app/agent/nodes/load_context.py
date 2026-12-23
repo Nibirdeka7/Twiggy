@@ -39,6 +39,8 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
     user_profile = configurable.get("user_profile") or state.get("user_profile") or {}
     cart_snapshot = configurable.get("cart_snapshot") or state.get("cart_snapshot") or {}
     past_orders_summary = configurable.get("past_orders_summary") or []
+    weather_time_context = configurable.get("weather_time_context")
+    active_group_session = configurable.get("active_group_session")
 
     updates: dict[str, Any] = {
         "user_id": str(user_profile.get("user_id") or state.get("user_id") or ""),
@@ -46,10 +48,13 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
         "user_profile": user_profile,
         "cart_snapshot": cart_snapshot,
         "past_orders_summary": past_orders_summary,
+        "weather_time_context": weather_time_context,
+        "active_group_session": active_group_session,
         "turn_tool_steps": 0,
         "turn_tool_traces": [],
         "turn_usage": {"input_tokens": 0, "output_tokens": 0, "est_cost_usd": 0.0},
         "turn_injections_sanitized": 0,
+        "turn_restaurant_conflict": False,
         "gate_blocked": False,
         "approved_place_order_args": None,
         "last_tool_messages": [],
@@ -66,6 +71,7 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
                 {
                     "active_confirmation_id": None,
                     "preview_total_inr": None,
+                    "preview_cart_hash": None,
                     "awaiting_confirmation": False,
                     "requires_high_value_reconfirm": False,
                     "user_confirmed_preview": False,

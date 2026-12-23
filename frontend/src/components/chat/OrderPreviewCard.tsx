@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import type { OrderPreviewOut } from "../../types/api";
+import DietDot from "../common/DietDot";
 
 interface Props {
   preview: OrderPreviewOut;
@@ -8,66 +9,100 @@ interface Props {
 }
 
 export default function OrderPreviewCard({ preview, onConfirm, disabled }: Props) {
+  const hasGroupItems = preview.items.some((i) => Boolean(i.added_by_name));
+  const isHighValue = Boolean(preview.requires_high_value_reconfirm);
+
   return (
-    <div className="mt-2 w-full max-w-md rounded-xl border border-orange-200 bg-white shadow-xs overflow-hidden">
-      <div className="px-4 py-2.5 bg-orange-50 border-b border-orange-100 flex items-center justify-between">
-        <div>
-          <p className="text-xs font-semibold text-gray-900">Order Preview</p>
-          <p className="text-[11px] text-gray-600">{preview.restaurant_name}</p>
+    <div className="mt-3 w-full max-w-[460px] rounded-2xl bg-white border border-[#E6E1D6] shadow-[0_2px_12px_rgba(28,25,23,0.05)] p-5 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#A8A29E]">
+            Order Receipt Preview
+          </p>
+          <h3 className="font-display text-lg font-semibold text-[#1C1917] leading-snug truncate mt-0.5">
+            {preview.restaurant_name}
+          </h3>
         </div>
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-orange-700 bg-white border border-orange-200 px-2 py-0.5 rounded-full">
-          <Clock className="w-3 h-3" />~{preview.eta_mins} min
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#57534E] bg-[#F2EFE9] px-2.5 py-1 rounded-full shrink-0 num-tabular">
+          <Clock className="w-3 h-3 text-[#A8A29E]" />~{preview.eta_mins} min
         </span>
       </div>
 
-      <div className="p-4 space-y-3 text-xs">
-        <ul className="divide-y divide-gray-100">
-          {preview.items.map((item) => (
-            <li key={item.dish_id} className="py-1.5 flex items-center justify-between gap-2">
-              <span className="text-gray-700">
-                {item.quantity}× {item.dish_name}{" "}
-                <span className="text-gray-400 font-mono text-[10px]">({item.dish_id})</span>
-              </span>
-              <span className="font-medium text-gray-900">₹{item.line_total_inr}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="pt-2 border-t border-gray-100 space-y-1">
-          <div className="flex justify-between text-gray-500">
-            <span>Subtotal</span>
-            <span>₹{preview.subtotal_inr}</span>
-          </div>
-          <div className="flex justify-between text-gray-500">
-            <span>Delivery fee</span>
-            <span>₹{preview.delivery_fee_inr}</span>
-          </div>
-          <div className="flex justify-between text-sm font-bold text-gray-900 pt-1">
-            <span>Total</span>
-            <span>₹{preview.total_inr}</span>
-          </div>
-        </div>
-
-        {(preview.requires_high_value_reconfirm || preview.warning) && (
-          <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-[11px] text-amber-800">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>
-              {preview.warning ||
-                "High-value order (>₹2,000): requires two explicit confirmations before placing."}
+      <ul className="space-y-2.5">
+        {preview.items.map((item) => (
+          <li
+            key={item.item_id || `${item.dish_id}-${item.added_by_name ?? "host"}`}
+            className="flex items-start justify-between gap-3 text-[13px]"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <div className="mt-0.5">
+                <DietDot vegType={item.veg_type} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[#1C1917] font-medium leading-snug">
+                  <span className="text-[#57534E] num-tabular">{item.quantity}×</span>{" "}
+                  {item.dish_name}
+                </p>
+                {item.added_by_name ? (
+                  <span className="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#FDF0EC] text-[#D94E2A]">
+                    Added by {item.added_by_name}
+                  </span>
+                ) : (
+                  hasGroupItems && (
+                    <span className="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F2EFE9] text-[#57534E]">
+                      Host
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+            <span className="font-medium text-[#1C1917] num-tabular shrink-0">
+              ₹{item.line_total_inr}
             </span>
-          </div>
-        )}
+          </li>
+        ))}
+      </ul>
 
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={onConfirm}
-          className="w-full inline-flex items-center justify-center gap-1.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-medium text-xs py-2 rounded-lg transition cursor-pointer"
-        >
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          Yes, Confirm Order
-        </button>
+      <div className="border-t border-dashed border-[#E6E1D6] pt-3 space-y-1.5 text-[13px]">
+        <div className="flex justify-between text-[#57534E]">
+          <span>Subtotal</span>
+          <span className="num-tabular">₹{preview.subtotal_inr}</span>
+        </div>
+        <div className="flex justify-between text-[#57534E]">
+          <span>Delivery fee</span>
+          <span className="num-tabular">₹{preview.delivery_fee_inr}</span>
+        </div>
+        <div className="flex justify-between items-baseline text-[15px] font-semibold text-[#1C1917] pt-1.5">
+          <span>Total</span>
+          <span className="num-tabular">₹{preview.total_inr}</span>
+        </div>
       </div>
+
+      {(isHighValue || preview.warning) && (
+        <div
+          className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${
+            isHighValue
+              ? "bg-[#FEF2F2] border-[#C83232]/25 text-[#C83232]"
+              : "bg-[#FDF0EC] border-[#D94E2A]/25 text-[#9A3412]"
+          }`}
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            {preview.warning ||
+              "High-value order (>₹2,000): requires two separate confirmations before placing."}
+          </span>
+        </div>
+      )}
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onConfirm}
+        className="w-full inline-flex items-center justify-center gap-2 bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer num-tabular"
+      >
+        <CheckCircle2 className="w-4 h-4" />
+        Confirm &amp; Place Order (₹{preview.total_inr})
+      </button>
     </div>
   );
 }

@@ -170,11 +170,21 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
         "active_order_id": state.get("active_order_id"),
     }
 
+    prompt_cart = dict(state.get("cart_snapshot") or {})
+    if state.get("active_confirmation_id") and state.get("awaiting_confirmation"):
+        if prompt_cart.get("requires_high_value_reconfirm"):
+            prompt_cart["high_value_warning"] = (
+                f"HIGH-VALUE ORDER (>₹2,000): Total is ₹{prompt_cart.get('total_inr', 0)}. "
+                "Preview confirmation is ALREADY active; do NOT call preview_order again unless the cart changes."
+            )
+
     system_prompt = build_system_prompt(
         user_profile=state.get("user_profile") or {},
-        cart_snapshot=state.get("cart_snapshot") or {},
+        cart_snapshot=prompt_cart,
         past_orders_summary=state.get("past_orders_summary") or [],
         working_memory=working_memory,
+        weather_time_context=state.get("weather_time_context"),
+        active_group_session=state.get("active_group_session"),
     )
     history = compact_prior_tool_messages(_trim_messages(list(state.get("messages") or [])))
     prompt_messages: list[BaseMessage] = [SystemMessage(content=system_prompt), *history]
