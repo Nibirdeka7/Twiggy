@@ -25,6 +25,14 @@ class AddCartItemRequest(BaseModel):
         description="'increment' adds quantity to existing count; 'set' sets exact count (0 removes).",
     )
     clear_other_restaurant: bool = False
+    expected_dish_name: str | None = Field(
+        default=None,
+        max_length=160,
+        description=(
+            "Optional dish name safety check. When provided, must match the actual catalog name "
+            "of dish_id or the call is rejected with DISH_NAME_MISMATCH."
+        ),
+    )
 
 
 class PatchCartItemRequest(BaseModel):

@@ -94,9 +94,14 @@ def get_confirmation_service(
 
 def get_order_service(
     order_repo: OrderRepository = Depends(get_order_repo),
+    restaurant_repo: RestaurantRepository = Depends(get_restaurant_repo),
     event_bus: EventBus = Depends(get_event_bus),
 ) -> OrderService:
-    return OrderService(order_repo, event_bus=event_bus)
+    return OrderService(
+        order_repo,
+        event_bus=event_bus,
+        restaurant_repo=restaurant_repo,
+    )
 
 
 def get_group_service(

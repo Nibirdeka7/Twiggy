@@ -15,27 +15,22 @@ from langchain_core.messages import (
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.llm import create_llm
-from app.agent.prompts.builder import build_system_prompt
+from app.agent.prompts.builder import build_system_prompt_parts
 from app.agent.state import GenieState
 from app.agent.utils.thinking_filter import StreamingThinkingFilter, strip_thinking_tags
 from app.core.config import get_settings
 from app.core.pricing import estimate_bedrock_cost_usd
 
 MAX_HISTORY_MESSAGES = 16
+MAX_HUMAN_TURNS = 6
 
 
-def _trim_messages(messages: list[BaseMessage], max_count: int = MAX_HISTORY_MESSAGES) -> list[BaseMessage]:
-    """Keep the most recent messages starting at a HumanMessage boundary so tool pairs stay intact."""
-    if len(messages) <= max_count:
+def _trim_messages(messages: list[BaseMessage], max_human_turns: int = MAX_HUMAN_TURNS) -> list[BaseMessage]:
+    """Keep the latest `max_human_turns` human turns, sliced strictly on a HumanMessage boundary."""
+    human_indices = [idx for idx, msg in enumerate(messages) if isinstance(msg, HumanMessage)]
+    if len(human_indices) <= max_human_turns:
         return messages
-    start = len(messages) - max_count
-    while start < len(messages) and not isinstance(messages[start], HumanMessage):
-        start += 1
-    if start >= len(messages):
-        for idx in range(len(messages) - 1, -1, -1):
-            if isinstance(messages[idx], HumanMessage):
-                return messages[idx:]
-        return messages[-max_count:]
+    start = human_indices[-max_human_turns]
     return messages[start:]
 
 
@@ -89,18 +84,20 @@ def _summarize_tool_payload(name: str, raw_content: Any) -> str:
     return f"[prior {name}] ok"
 
 
-def compact_prior_tool_messages(messages: list[BaseMessage]) -> list[BaseMessage]:
-    """Keep current turn's ToolMessages verbatim; replace prior turns' with 1-line summaries."""
-    last_human_idx = -1
-    for idx, msg in enumerate(messages):
-        if isinstance(msg, HumanMessage):
-            last_human_idx = idx
-    if last_human_idx <= 0:
+def compact_prior_tool_messages(
+    messages: list[BaseMessage],
+    *,
+    keep_recent_human_turns: int = 2,
+) -> list[BaseMessage]:
+    """Keep ToolMessages from the current AND immediately preceding human turn verbatim; compact older turns."""
+    human_indices = [idx for idx, msg in enumerate(messages) if isinstance(msg, HumanMessage)]
+    if len(human_indices) <= keep_recent_human_turns:
         return messages
+    cutoff_idx = human_indices[-keep_recent_human_turns]
 
     compacted: list[BaseMessage] = []
     for idx, msg in enumerate(messages):
-        if idx < last_human_idx and isinstance(msg, ToolMessage):
+        if idx < cutoff_idx and isinstance(msg, ToolMessage):
             tool_name = msg.name or "tool"
             summary = _summarize_tool_payload(tool_name, msg.content)
             compacted.append(
@@ -174,11 +171,10 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
     if state.get("active_confirmation_id") and state.get("awaiting_confirmation"):
         if prompt_cart.get("requires_high_value_reconfirm"):
             prompt_cart["high_value_warning"] = (
-                f"HIGH-VALUE ORDER (>₹2,000): Total is ₹{prompt_cart.get('total_inr', 0)}. "
-                "Preview confirmation is ALREADY active; do NOT call preview_order again unless the cart changes."
+                "This order is above ₹2,000 and requires a second confirmation before placing."
             )
 
-    system_prompt = build_system_prompt(
+    static_part, dynamic_part = build_system_prompt_parts(
         user_profile=state.get("user_profile") or {},
         cart_snapshot=prompt_cart,
         past_orders_summary=state.get("past_orders_summary") or [],
@@ -187,20 +183,44 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
         active_group_session=state.get("active_group_session"),
     )
     history = compact_prior_tool_messages(_trim_messages(list(state.get("messages") or [])))
-    prompt_messages: list[BaseMessage] = [SystemMessage(content=system_prompt), *history]
+    cached_system = SystemMessage(
+        content=[
+            {"type": "text", "text": static_part},
+            {"cachePoint": {"type": "default"}},
+            {"type": "text", "text": dynamic_part},
+        ]
+    )
+    fallback_system = SystemMessage(content=f"{static_part}\n{dynamic_part}")
 
     llm = create_llm()
     runnable = llm.bind_tools(mcp_tools) if mcp_tools else llm
 
     thinking_filter = StreamingThinkingFilter()
     merged: Any = None
-    async for chunk in runnable.astream(prompt_messages):
-        merged = chunk if merged is None else merged + chunk
-        raw_delta = _extract_text_delta(getattr(chunk, "content", ""))
-        if raw_delta:
-            clean_delta = thinking_filter.feed(raw_delta)
-            if clean_delta and sse_emit is not None:
-                sse_emit("token", {"delta": clean_delta})
+    emitted_any = False
+    try:
+        async for chunk in runnable.astream([cached_system, *history]):
+            merged = chunk if merged is None else merged + chunk
+            raw_delta = _extract_text_delta(getattr(chunk, "content", ""))
+            if raw_delta:
+                clean_delta = thinking_filter.feed(raw_delta)
+                if clean_delta and sse_emit is not None:
+                    emitted_any = True
+                    sse_emit("token", {"delta": clean_delta})
+    except Exception as exc:  # noqa: BLE001
+        err_lower = str(exc).lower()
+        if not emitted_any and ("cachepoint" in err_lower or "cache point" in err_lower or "prompt caching" in err_lower):
+            thinking_filter = StreamingThinkingFilter()
+            merged = None
+            async for chunk in runnable.astream([fallback_system, *history]):
+                merged = chunk if merged is None else merged + chunk
+                raw_delta = _extract_text_delta(getattr(chunk, "content", ""))
+                if raw_delta:
+                    clean_delta = thinking_filter.feed(raw_delta)
+                    if clean_delta and sse_emit is not None:
+                        sse_emit("token", {"delta": clean_delta})
+        else:
+            raise
 
     tail = thinking_filter.flush()
     if tail and sse_emit is not None:

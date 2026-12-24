@@ -53,7 +53,12 @@ def _confirmation_service() -> ConfirmationService:
 
 
 def _order_service() -> OrderService:
-    return OrderService(OrderRepository(get_pool()), event_bus=get_event_bus())
+    pool = get_pool()
+    return OrderService(
+        OrderRepository(pool),
+        event_bus=get_event_bus(),
+        restaurant_repo=RestaurantRepository(pool),
+    )
 
 
 def _raise_tool_error(exc: DomainError) -> None:
@@ -118,9 +123,13 @@ async def get_menu(
     min_spice: int | None = None,
     max_spice: int | None = None,
     search_term: str | None = None,
+    query: str | None = None,
     include_blocked: bool = False,
 ) -> dict[str, Any]:
-    """Fetch a restaurant's menu filtered by the user's diet and allergens. Always use dish.id."""
+    """Fetch a restaurant's menu filtered by the user's diet and allergens. Always use dish.id.
+
+    Pass `query` (e.g. 'Chole Bhature') when looking for a specific dish to return matching dishes concisely.
+    """
     user = get_mcp_user()
     started = time.perf_counter()
     try:
@@ -131,6 +140,7 @@ async def get_menu(
             min_spice=min_spice,
             max_spice=max_spice,
             search_term=search_term,
+            query=query,
             include_blocked=include_blocked,
         )
     except DomainError as exc:
@@ -154,6 +164,7 @@ async def add_to_cart(
     quantity: int = 1,
     mode: str = "increment",
     clear_other_restaurant: bool = False,
+    expected_dish_name: str | None = None,
 ) -> dict[str, Any]:
     """Add, update, or remove a dish in the authenticated user's cart.
 
@@ -161,6 +172,8 @@ async def add_to_cart(
     - Negative quantities are strictly forbidden (valid range: 0..50).
     - To reduce quantity (e.g. from 2 down to 1), pass quantity=1 and mode="set".
     - To remove an item completely, pass quantity=0 and mode="set".
+    - Optional `expected_dish_name`: when provided, guards against wrong dish_id mapping
+      and returns DISH_NAME_MISMATCH with exact matching dish_ids from that restaurant.
     - Any cart mutation invalidates previously generated order confirmations.
     """
     user = get_mcp_user()
@@ -173,6 +186,7 @@ async def add_to_cart(
             quantity=quantity,
             mode=mode,
             clear_other_restaurant=clear_other_restaurant,
+            expected_dish_name=expected_dish_name,
         )
     except DomainError as exc:
         db_ms = int((time.perf_counter() - started) * 1000)

@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 DietType = Literal["veg", "jain", "eggetarian", "nonveg"]
+
+
+def _normalize_diet(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    cleaned = value.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+    return cleaned
 
 
 class SignupRequest(BaseModel):
@@ -19,6 +26,11 @@ class SignupRequest(BaseModel):
     allergens: list[str] = Field(default_factory=list)
     default_budget: int = Field(default=500, gt=0, le=50000)
 
+    @field_validator("diet", mode="before")
+    @classmethod
+    def normalize_diet(cls, value: Any) -> Any:
+        return _normalize_diet(value)
+
 
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
@@ -30,6 +42,11 @@ class EvalTokenRequest(BaseModel):
     allergens: list[str] = Field(default_factory=list)
     city: str = "Bengaluru"
     budget: int = Field(default=500, gt=0, le=50000)
+
+    @field_validator("diet", mode="before")
+    @classmethod
+    def normalize_diet(cls, value: Any) -> Any:
+        return _normalize_diet(value)
 
 
 class UserContext(BaseModel):
@@ -64,3 +81,10 @@ class ProfilePatchRequest(BaseModel):
     diet: DietType | None = None
     allergens: list[str] | None = None
     default_budget: int | None = Field(default=None, gt=0, le=50000)
+
+    @field_validator("diet", mode="before")
+    @classmethod
+    def normalize_diet(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        return _normalize_diet(value)

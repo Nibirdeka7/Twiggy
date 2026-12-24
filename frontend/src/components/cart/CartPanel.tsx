@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Clock, Lock, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CartOut, PerPersonSplitOut } from "../../types/api";
 import DietDot from "../common/DietDot";
 
@@ -25,17 +25,61 @@ export default function CartPanel({
   isGroupActive,
 }: Props) {
   const [splitOpen, setSplitOpen] = useState(false);
+  const [optimisticQty, setOptimisticQty] = useState<Record<string, number>>({});
+
+  // Reconcile optimistic stepper updates whenever authoritative server cart arrives or error completes.
+  useEffect(() => {
+    setOptimisticQty({});
+  }, [cart]);
+
+  useEffect(() => {
+    if (!updatingItemId) {
+      setOptimisticQty({});
+    }
+  }, [updatingItemId]);
+
+  const effectiveItems = useMemo(() => {
+    if (!cart || cart.is_empty) return [];
+    return cart.items
+      .map((item) => {
+        const nextQty = optimisticQty[item.item_id] ?? item.quantity;
+        return {
+          ...item,
+          quantity: nextQty,
+          line_total_inr: item.unit_price_inr * nextQty,
+        };
+      })
+      .filter((item) => item.quantity > 0);
+  }, [cart, optimisticQty]);
+
+  const subtotal = useMemo(() => {
+    if (!cart || cart.is_empty) return 0;
+    if (Object.keys(optimisticQty).length === 0) return cart.subtotal_inr;
+    return effectiveItems.reduce((sum, item) => sum + item.line_total_inr, 0);
+  }, [cart, optimisticQty, effectiveItems]);
+
+  const deliveryFee = cart?.delivery_fee_inr || 0;
+  const total = useMemo(() => {
+    if (!cart || cart.is_empty) return 0;
+    if (Object.keys(optimisticQty).length === 0) return cart.total_inr;
+    return effectiveItems.length > 0 ? subtotal + deliveryFee : 0;
+  }, [cart, optimisticQty, effectiveItems.length, subtotal, deliveryFee]);
+
   const budget = cart?.user_budget_inr || 500;
-  const total = cart?.total_inr || 0;
   const pct = Math.min(100, Math.round((total / Math.max(1, budget)) * 100));
-  const overBudget = Boolean(cart?.over_budget);
+  const overBudget = total > budget;
   const hasGroupAttribution = Boolean(
     isGroupActive ||
       cart?.items.some((i) => Boolean(i.added_by_name)) ||
       (perPersonSplit && perPersonSplit.length > 0),
   );
 
-  if (!cart || cart.is_empty) {
+  function handleOptimisticStep(itemId: string, nextQty: number) {
+    setOptimisticQty((prev) => ({ ...prev, [itemId]: nextQty }));
+    onChangeQuantity(itemId, nextQty);
+  }
+
+  if (!cart || cart.is_empty || effectiveItems.length === 0) {
     return (
       <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-8">
         <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] border border-[#E6E1D6] flex items-center justify-center mb-3">
@@ -81,7 +125,7 @@ export default function CartPanel({
 
       {/* Scrollable Clean Item Rows */}
       <ul className="flex-1 min-h-0 overflow-y-auto px-5 divide-y divide-[#F2EFE9]">
-        {cart.items.map((item) => {
+        {effectiveItems.map((item) => {
           const busy = updatingItemId === item.item_id;
           return (
             <li key={item.item_id} className="py-3.5 space-y-2.5">
@@ -121,7 +165,7 @@ export default function CartPanel({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => onChangeQuantity(item.item_id, Math.max(0, item.quantity - 1))}
+                    onClick={() => handleOptimisticStep(item.item_id, Math.max(0, item.quantity - 1))}
                     className="p-1.5 text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 cursor-pointer rounded-l-full"
                     aria-label={`Decrease quantity of ${item.dish_name}`}
                   >
@@ -133,7 +177,7 @@ export default function CartPanel({
                   <button
                     type="button"
                     disabled={busy || item.quantity >= 50}
-                    onClick={() => onChangeQuantity(item.item_id, item.quantity + 1)}
+                    onClick={() => handleOptimisticStep(item.item_id, item.quantity + 1)}
                     className="p-1.5 text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 cursor-pointer rounded-r-full"
                     aria-label={`Increase quantity of ${item.dish_name}`}
                   >
@@ -172,15 +216,15 @@ export default function CartPanel({
         <div className="space-y-1 text-[13px]">
           <div className="flex justify-between text-[#57534E]">
             <span>Subtotal</span>
-            <span className="num-tabular">₹{cart.subtotal_inr}</span>
+            <span className="num-tabular">₹{subtotal}</span>
           </div>
           <div className="flex justify-between text-[#57534E]">
             <span>Delivery fee</span>
-            <span className="num-tabular">₹{cart.delivery_fee_inr}</span>
+            <span className="num-tabular">₹{deliveryFee}</span>
           </div>
           <div className="flex justify-between items-baseline text-sm font-semibold text-[#1C1917] pt-2 border-t border-dashed border-[#E6E1D6]">
             <span>Total</span>
-            <span className="num-tabular">₹{cart.total_inr}</span>
+            <span className="num-tabular">₹{total}</span>
           </div>
         </div>
 
@@ -224,7 +268,7 @@ export default function CartPanel({
           onClick={onPreviewOrder}
           className="w-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-xl transition cursor-pointer num-tabular"
         >
-          Preview &amp; Checkout · ₹{cart.total_inr}
+          Preview &amp; Checkout · ₹{total}
         </button>
       </div>
     </div>

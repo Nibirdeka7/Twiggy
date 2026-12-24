@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Any
 
@@ -37,10 +38,38 @@ def _latest_human_text(state: GenieState) -> str:
 async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, Any]:
     configurable = config.get("configurable") or {}
     user_profile = configurable.get("user_profile") or state.get("user_profile") or {}
-    cart_snapshot = configurable.get("cart_snapshot") or state.get("cart_snapshot") or {}
-    past_orders_summary = configurable.get("past_orders_summary") or []
-    weather_time_context = configurable.get("weather_time_context")
-    active_group_session = configurable.get("active_group_session")
+    fetchers: dict[str, Any] = configurable.get("context_fetchers") or {}
+
+    async def _resolve(key: str, default: Any) -> Any:
+        fn = fetchers.get(key)
+        if callable(fn):
+            return await fn()
+        return default
+
+    # Fetch independent turn inputs concurrently when async fetchers are provided.
+    cart_snapshot, past_orders_summary, weather_time_context, active_group_session, _conv_msgs = (
+        await asyncio.gather(
+            _resolve(
+                "cart_snapshot",
+                configurable.get("cart_snapshot") or state.get("cart_snapshot") or {},
+            ),
+            _resolve(
+                "past_orders_summary",
+                configurable.get("past_orders_summary") or [],
+            ),
+            _resolve(
+                "weather_time_context",
+                configurable.get("weather_time_context"),
+            ),
+            _resolve(
+                "active_group_session",
+                configurable.get("active_group_session"),
+            ),
+            _resolve("conversation_messages", None),
+        )
+    )
+    if active_group_session is None and callable(fetchers.get("active_group_from_cart")):
+        active_group_session = await fetchers["active_group_from_cart"](cart_snapshot)
 
     updates: dict[str, Any] = {
         "user_id": str(user_profile.get("user_id") or state.get("user_id") or ""),

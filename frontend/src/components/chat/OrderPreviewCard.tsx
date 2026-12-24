@@ -88,8 +88,9 @@ export default function OrderPreviewCard({ preview, onConfirm, disabled }: Props
         >
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            {preview.warning ||
-              "High-value order (>₹2,000): requires two separate confirmations before placing."}
+            {isHighValue
+              ? "Orders above ₹2,000 require a second confirmation step before placing."
+              : preview.warning?.replace(/\s*\(confirm_high_value\s*=\s*true\)/gi, "")}
           </span>
         </div>
       )}
@@ -101,7 +102,9 @@ export default function OrderPreviewCard({ preview, onConfirm, disabled }: Props
         className="w-full inline-flex items-center justify-center gap-2 bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer num-tabular"
       >
         <CheckCircle2 className="w-4 h-4" />
-        Confirm &amp; Place Order (₹{preview.total_inr})
+        {isHighValue
+          ? "Confirm High-Value Order (Step 1 of 2)"
+          : `Confirm & Place Order (₹${preview.total_inr})`}
       </button>
     </div>
   );

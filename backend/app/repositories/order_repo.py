@@ -7,6 +7,7 @@ from typing import Any, Callable
 from psycopg_pool import AsyncConnectionPool
 
 from app.core.exceptions import DomainError
+from app.repositories.group_repo import mark_group_cart_inactive
 
 CANCELLABLE_STATUSES = ("PLACED", "ACCEPTED")
 ACTIVE_ORDER_STATUSES = ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY")
@@ -49,6 +50,7 @@ class OrderRepository:
         validate_callback: Callable[
             [dict[str, Any], list[dict[str, Any]], dict[str, Any], dict[str, Any] | None], None
         ],
+        cached_restaurant_lookup: Callable[[str], Any] | None = None,
     ) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
         """Atomically validate confirmation, lock rows, create order, and clear cart.
 
@@ -138,15 +140,19 @@ class OrderRepository:
                             status_code=409,
                         )
 
-                    await cur.execute(
-                        """
-                        SELECT id, name, is_open
-                        FROM restaurants
-                        WHERE id = %s
-                        """,
-                        (conf["restaurant_id"],),
-                    )
-                    restaurant = await cur.fetchone()
+                    restaurant: dict[str, Any] | None = None
+                    if cached_restaurant_lookup is not None:
+                        restaurant = await cached_restaurant_lookup(conf["restaurant_id"])
+                    if restaurant is None:
+                        await cur.execute(
+                            """
+                            SELECT id, name, is_open
+                            FROM restaurants
+                            WHERE id = %s
+                            """,
+                            (conf["restaurant_id"],),
+                        )
+                        restaurant = await cur.fetchone()
                     if not restaurant:
                         raise DomainError(
                             code="RESTAURANT_NOT_FOUND",
@@ -290,6 +296,7 @@ class OrderRepository:
                             """,
                             (order_id, group_ctx["session_id"]),
                         )
+                        mark_group_cart_inactive(str(cart["id"]))
 
                     await cur.execute(
                         """

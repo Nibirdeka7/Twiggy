@@ -20,6 +20,14 @@ perf_logger = logging.getLogger("twiggy.perf")
 _TRANSIENT_STATUSES = {502, 503, 504}
 _MAX_RETRIES = 2
 
+_tools_cache: list[dict[str, Any]] | None = None
+
+
+def clear_tools_cache() -> None:
+    """Clear the cached static MCP tools/list schemas (useful for tests)."""
+    global _tools_cache
+    _tools_cache = None
+
 
 def _to_tool_def(tool: dict[str, Any]) -> dict[str, Any]:
     schema = dict(tool.get("inputSchema") or tool.get("input_schema") or {})
@@ -173,16 +181,22 @@ class MCPSessionClient:
         perf_logger.info("[perf] mcp_client op=session_init mcp_ms=%d", init_ms)
 
     async def list_tools(self) -> list[dict[str, Any]]:
+        global _tools_cache
+        if _tools_cache is not None:
+            return list(_tools_cache)
         started = time.perf_counter()
         result = await self._post_rpc("tools/list", {})
         tools = result.get("tools") or []
+        parsed = [_to_tool_def(t) for t in tools]
+        if parsed:
+            _tools_cache = parsed
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         perf_logger.info(
-            "[perf] mcp_client op=list_tools mcp_ms=%d count=%d",
+            "[perf] mcp_client op=list_tools mcp_ms=%d count=%d cached=false",
             elapsed_ms,
             len(tools),
         )
-        return [_to_tool_def(t) for t in tools]
+        return list(parsed)
 
     async def call_tool(
         self,

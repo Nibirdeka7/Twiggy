@@ -6,6 +6,27 @@ from typing import Any
 
 from psycopg_pool import AsyncConnectionPool
 
+# Lightweight in-memory set of cart_ids with active group sessions (skips DB queries on solo orders).
+active_group_cart_ids: set[str] | None = None
+
+
+def clear_group_cache() -> None:
+    """Clear the cached active group cart IDs (useful for tests)."""
+    global active_group_cart_ids
+    active_group_cart_ids = None
+
+
+def mark_group_cart_active(cart_id: str) -> None:
+    global active_group_cart_ids
+    if active_group_cart_ids is not None and cart_id:
+        active_group_cart_ids.add(str(cart_id))
+
+
+def mark_group_cart_inactive(cart_id: str) -> None:
+    global active_group_cart_ids
+    if active_group_cart_ids is not None and cart_id:
+        active_group_cart_ids.discard(str(cart_id))
+
 
 def build_group_context_dict(
     *,
@@ -78,7 +99,10 @@ class GroupRepository:
                     """,
                     (code, host_user_id, cart_id, ttl_seconds),
                 )
-                return await cur.fetchone()
+                row = await cur.fetchone()
+                if row and row.get("cart_id"):
+                    mark_group_cart_active(str(row["cart_id"]))
+                return row
 
     async def get_session_by_code(self, code: str) -> dict[str, Any] | None:
         async with self._pool.connection() as conn:
@@ -146,12 +170,34 @@ class GroupRepository:
                 )
                 return await cur.fetchone()
 
+    async def _ensure_active_group_cache(self) -> set[str]:
+        global active_group_cart_ids
+        if active_group_cart_ids is not None:
+            return active_group_cart_ids
+        async with self._pool.connection() as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    SELECT DISTINCT cart_id
+                    FROM group_sessions
+                    WHERE is_active = TRUE
+                      AND expires_at > NOW()
+                    """
+                )
+                rows = await cur.fetchall()
+        active_group_cart_ids = {str(r["cart_id"]) for r in rows if r.get("cart_id")}
+        return active_group_cart_ids
+
     async def get_active_group_context_for_cart(
         self,
         cart_id: str,
         host_allergens: list[str] | None = None,
     ) -> dict[str, Any] | None:
         """Return active group session diet/allergen context for `cart_id`, or None."""
+        active_carts = await self._ensure_active_group_cache()
+        if str(cart_id) not in active_carts:
+            return None
+
         async with self._pool.connection() as conn:
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -196,8 +242,11 @@ class GroupRepository:
                     UPDATE group_sessions
                     SET is_active = FALSE
                     WHERE UPPER(code) = UPPER(%s) AND host_user_id = %s
-                    RETURNING id, code, is_active
+                    RETURNING id, code, is_active, cart_id
                     """,
                     (code.strip(), host_user_id),
                 )
-                return await cur.fetchone()
+                row = await cur.fetchone()
+                if row and row.get("cart_id"):
+                    mark_group_cart_inactive(str(row["cart_id"]))
+                return row

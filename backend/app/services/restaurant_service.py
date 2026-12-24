@@ -358,6 +358,7 @@ class RestaurantService:
         min_spice: int | None = None,
         max_spice: int | None = None,
         search_term: str | None = None,
+        query: str | None = None,
         include_blocked: bool = False,
     ) -> MenuOut:
         rest = await self._repo.get_restaurant(restaurant_id)
@@ -373,12 +374,13 @@ class RestaurantService:
         clean_desc, inj_count = sanitize_catalog_text_with_count(rest.get("description") or "")
         was_sanitized = inj_count > 0
 
+        effective_search = query.strip() if (query and query.strip()) else search_term
         dishes = await self._repo.get_menu_dishes(
             restaurant_id=restaurant_id,
             max_price=max_price,
             min_spice=min_spice,
             max_spice=max_spice,
-            search_term=search_term,
+            search_term=effective_search,
         )
 
         best_safe: dict[tuple[str, int], DishOut] = {}

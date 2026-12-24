@@ -116,6 +116,7 @@ export default function AppPage() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
+  const orderStreamsRef = useRef<Map<string, AbortController>>(new Map());
   const sendingRef = useRef(false);
   const seenStatusKeysRef = useRef<Set<string>>(new Set());
 
@@ -187,6 +188,8 @@ export default function AppPage() {
     return () => {
       cancelled = true;
       streamAbortRef.current?.abort();
+      orderStreamsRef.current.forEach((ctrl) => ctrl.abort());
+      orderStreamsRef.current.clear();
     };
   }, [navigate]);
 
@@ -270,8 +273,17 @@ export default function AppPage() {
     if (cart && !cart.is_empty) {
       return ["Preview my order", "Make it two", "Swap for less spicy"];
     }
+    if (user?.diet === "nonveg") {
+      return ["Spicy biryani under ₹350", "Fastest open nearby", "Best rated dinner"];
+    }
+    if (user?.diet === "eggetarian") {
+      return ["Egg curry under ₹300", "Fastest open nearby", "Spicy veg dinner"];
+    }
+    if (user?.diet === "jain") {
+      return ["Jain lunch options", "Mild Jain meal under ₹350", "Fastest open nearby"];
+    }
     return ["Spicy veg under ₹300", "Fastest open nearby", "Jain lunch options"];
-  }, [hasActivePreview, cart]);
+  }, [hasActivePreview, cart, user?.diet]);
 
   const handleStatusTransition = useCallback((meta: OrderStatusMeta) => {
     if (meta.status === "PLACED") return;
@@ -299,8 +311,61 @@ export default function AppPage() {
     ]);
   }, []);
 
+  const subscribeOrderStream = useCallback(
+    (orderId: string) => {
+      if (!orderId || orderStreamsRef.current.has(orderId)) return;
+      const controller = new AbortController();
+      orderStreamsRef.current.set(orderId, controller);
+
+      api
+        .streamOrderEvents(
+          orderId,
+          (evt) => {
+            if (evt.event !== "status_update" || !evt.data || typeof evt.data !== "object") {
+              return;
+            }
+            const payload = evt.data as { status?: string; remaining_eta_mins?: number };
+            if (!payload.status) return;
+            void refreshOrders();
+            handleStatusTransition({
+              order_id: orderId,
+              status: payload.status,
+              remaining_eta_mins:
+                typeof payload.remaining_eta_mins === "number"
+                  ? payload.remaining_eta_mins
+                  : undefined,
+            });
+            if (payload.status === "DELIVERED" || payload.status === "CANCELLED") {
+              controller.abort();
+              orderStreamsRef.current.delete(orderId);
+            }
+          },
+          controller.signal,
+        )
+        .catch(() => {
+          // stream aborted or closed
+        })
+        .finally(() => {
+          if (orderStreamsRef.current.get(orderId) === controller) {
+            orderStreamsRef.current.delete(orderId);
+          }
+        });
+    },
+    [handleStatusTransition, refreshOrders],
+  );
+
+  useEffect(() => {
+    for (const o of orders) {
+      if (!["DELIVERED", "CANCELLED"].includes(o.status)) {
+        subscribeOrderStream(o.order_id);
+      }
+    }
+  }, [orders, subscribeOrderStream]);
+
   function handleLogout() {
     streamAbortRef.current?.abort();
+    orderStreamsRef.current.forEach((ctrl) => ctrl.abort());
+    orderStreamsRef.current.clear();
     clearToken();
     navigate("/login", { replace: true });
   }
@@ -453,8 +518,10 @@ export default function AppPage() {
               prev.map((m) => (m.id === assistantMsgId ? { ...m, preview } : m)),
             );
           } else if (evt.event === "order_placed" && typeof data.order_id === "string") {
-            setActiveOrderId(data.order_id);
+            const newOrderId = data.order_id;
+            setActiveOrderId(newOrderId);
             setDockTab("orders");
+            subscribeOrderStream(newOrderId);
             void refreshOrders();
           } else if (evt.event === "done") {
             const usage = (data.usage as UsageMeta) || null;

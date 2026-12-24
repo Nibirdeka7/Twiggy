@@ -111,41 +111,50 @@ async def run_genie_sse(
             logger.info("Skipping weather context for conv=%s: %s", conv_id, exc)
             return None
 
-    try:
-        initial_cart, order_list, weather_time_context = await asyncio.gather(
-            cart_service.view_cart(user),
-            order_service.list_orders(user),
-            _safe_weather(),
-        )
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Pre-run DB fetch error for conv=%s: %s", conv_id, exc)
-        yield ("error", {"code": "CONTEXT_LOAD_ERROR", "message": f"Failed to load user context: {exc}"})
-        return
-    past_orders_summary = _summarize_past_orders(order_list.items, limit=3)
+    async def _fetch_cart() -> dict[str, Any]:
+        return (await cart_service.view_cart(user)).model_dump()
 
-    active_group_session: dict[str, Any] | None = None
-    if group_repo is not None and initial_cart.cart_id:
+    async def _fetch_past_orders() -> list[dict[str, Any]]:
+        order_list = await order_service.list_orders(user)
+        return _summarize_past_orders(order_list.items, limit=3)
+
+    async def _fetch_group(cart_dict: dict[str, Any]) -> dict[str, Any] | None:
+        cart_id = cart_dict.get("cart_id")
+        if group_repo is None or not cart_id:
+            return None
         try:
             gctx = await group_repo.get_active_group_context_for_cart(
-                initial_cart.cart_id,
+                str(cart_id),
                 host_allergens=user.allergens,
             )
-            if gctx is not None:
-                active_group_session = {
-                    "code": gctx["code"],
-                    "participants": gctx.get("participant_rows") or [],
-                    "combined_allergens": gctx.get("combined_allergens") or [],
-                    "cart_items_by_person": [
-                        {
-                            "dish_id": i.dish_id,
-                            "dish_name": i.dish_name,
-                            "added_by_name": i.added_by_name or user.name,
-                        }
-                        for i in initial_cart.items
-                    ],
-                }
+            if gctx is None:
+                return None
+            return {
+                "code": gctx["code"],
+                "participants": gctx.get("participant_rows") or [],
+                "combined_allergens": gctx.get("combined_allergens") or [],
+                "cart_items_by_person": [
+                    {
+                        "dish_id": i.get("dish_id"),
+                        "dish_name": i.get("dish_name"),
+                        "added_by_name": i.get("added_by_name") or user.name,
+                    }
+                    for i in (cart_dict.get("items") or [])
+                ],
+            }
         except Exception as exc:  # noqa: BLE001
             logger.info("Skipping active group context for conv=%s: %s", conv_id, exc)
+            return None
+
+    async def _fetch_conversation_msgs() -> list[dict[str, Any]] | None:
+        try:
+            _, msg_rows = await chat_repo.get_conversation_with_messages(
+                conversation_id=conv_id,
+                user_id=user.user_id,
+            )
+            return msg_rows
+        except Exception:  # noqa: BLE001
+            return None
 
     event_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
@@ -167,10 +176,13 @@ async def run_genie_sse(
                         "mcp_session": mcp_session,
                         "sse_emit": sse_emit,
                         "user_profile": user.model_dump(),
-                        "cart_snapshot": initial_cart.model_dump(),
-                        "past_orders_summary": past_orders_summary,
-                        "weather_time_context": weather_time_context,
-                        "active_group_session": active_group_session,
+                        "context_fetchers": {
+                            "cart_snapshot": _fetch_cart,
+                            "past_orders_summary": _fetch_past_orders,
+                            "weather_time_context": _safe_weather,
+                            "active_group_from_cart": _fetch_group,
+                            "conversation_messages": _fetch_conversation_msgs,
+                        },
                         "mcp_tools": mcp_tools,
                     }
                 }

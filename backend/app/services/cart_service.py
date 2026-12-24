@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
@@ -16,6 +17,54 @@ from app.schemas.auth import UserContext
 from app.schemas.cart import CartItemOut, CartOut
 from app.schemas.order import HIGH_VALUE_THRESHOLD_INR
 from app.services.eta_service import delivery_fee_inr, haversine_km, travel_minutes
+
+
+HIGH_VALUE_WARNING_MESSAGE = (
+    "This order is above ₹2,000 and requires a second confirmation before placing."
+)
+
+_NAME_STOPWORDS = frozenset({"the", "a", "an", "of", "with", "and", "in"})
+_VARIANT_WORDS = frozenset(
+    {"regular", "special", "combo", "deluxe", "mini", "large", "small", "half", "full", "family", "jumbo"}
+)
+
+
+def _name_tokens(text: str) -> set[str]:
+    return {
+        tok
+        for tok in re.findall(r"[a-z0-9]+", text.lower())
+        if tok not in _NAME_STOPWORDS
+    }
+
+
+def _dish_names_match(expected: str, actual: str) -> bool:
+    """Return True if expected_dish_name reasonably matches the catalog dish name."""
+    exp_clean = re.sub(r"\s+", " ", expected.strip().lower())
+    act_clean = re.sub(r"\s+", " ", actual.strip().lower())
+    if not exp_clean or not act_clean:
+        return True
+    if exp_clean == act_clean:
+        return True
+
+    exp_tokens = _name_tokens(exp_clean)
+    act_tokens = _name_tokens(act_clean)
+    exp_var = exp_tokens & _VARIANT_WORDS
+    act_var = act_tokens & _VARIANT_WORDS
+    exp_core = exp_tokens - _VARIANT_WORDS
+    act_core = act_tokens - _VARIANT_WORDS
+
+    if exp_core and act_core:
+        overlap = len(exp_core & act_core)
+        if overlap == 0:
+            return False
+        if (overlap / len(exp_core)) < 0.6:
+            return False
+    elif exp_clean not in act_clean and act_clean not in exp_clean:
+        return False
+
+    if exp_var and act_var and exp_var.isdisjoint(act_var):
+        return False
+    return True
 
 
 def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
@@ -69,12 +118,7 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
     fee = delivery_fee_inr(subtotal, dist_km)
     total = subtotal + fee
     requires_hv = total > HIGH_VALUE_THRESHOLD_INR
-    hv_warning = (
-        f"HIGH-VALUE ORDER (>₹2,000): Total is ₹{total}. You MUST call preview_order "
-        "and explicitly tell the user that orders above ₹2,000 require an extra confirmation before placing."
-        if requires_hv
-        else None
-    )
+    hv_warning = HIGH_VALUE_WARNING_MESSAGE if requires_hv else None
     return CartOut(
         is_empty=False,
         cart_id=str(header["cart_id"]) if header.get("cart_id") else None,
@@ -120,6 +164,46 @@ class CartService:
             )
         return _build_cart_out(user, rows)
 
+    async def _find_matching_safe_dishes(
+        self,
+        user: UserContext,
+        *,
+        restaurant_id: str,
+        expected_dish_name: str,
+    ) -> list[dict[str, Any]]:
+        if not hasattr(self._restaurant_repo, "get_menu_dishes"):
+            return []
+        core = sorted(_name_tokens(expected_dish_name) - _VARIANT_WORDS)
+        raw_dishes = await self._restaurant_repo.get_menu_dishes(restaurant_id=restaurant_id)
+        matches: list[dict[str, Any]] = []
+        for d in raw_dishes:
+            if (
+                self._guardrails.check_dish_allowed(
+                    user_diet=user.diet,
+                    user_allergens=user.allergens,
+                    dish_id=d["id"],
+                    dish_name=d["name"],
+                    dish_veg_type=d["veg_type"],
+                    jain_friendly=bool(d["jain_friendly"]),
+                    dish_allergens=list(d.get("allergens") or []),
+                )
+                is not None
+            ):
+                continue
+            d_tokens = _name_tokens(d["name"])
+            if core and not (set(core) & d_tokens):
+                continue
+            matches.append(
+                {
+                    "dish_id": d["id"],
+                    "name": d["name"],
+                    "price": int(d["price"]),
+                }
+            )
+            if len(matches) >= 6:
+                break
+        return matches
+
     async def add_to_cart(
         self,
         user: UserContext,
@@ -129,6 +213,7 @@ class CartService:
         quantity: int = 1,
         mode: str = "increment",
         clear_other_restaurant: bool = False,
+        expected_dish_name: str | None = None,
     ) -> CartOut:
         if mode not in ("increment", "set"):
             raise DomainError("INVALID_MODE", "mode must be 'increment' or 'set'.", status_code=422)
@@ -136,6 +221,69 @@ class CartService:
             raise DomainError("INVALID_QUANTITY", "quantity must be between 0 and 50.", status_code=422)
         if mode == "increment" and quantity == 0:
             raise DomainError("INVALID_QUANTITY", "quantity must be >= 1 when mode='increment'.", status_code=422)
+
+        # Pre-validate restaurant, availability, dish, guardrails, and expected_dish_name from warm catalog cache
+        # before querying Neon PG (skipping DB writes/reads completely on invalid or mismatched calls).
+        cached_target: dict[str, Any] | None = None
+        if not (mode == "set" and quantity == 0) and hasattr(self._restaurant_repo, "get_dish_with_restaurant"):
+            cached_target = await self._restaurant_repo.get_dish_with_restaurant(restaurant_id, dish_id)
+            if cached_target is None:
+                raise DomainError(
+                    code="RESTAURANT_NOT_FOUND",
+                    message=f"Restaurant '{restaurant_id}' not found.",
+                    status_code=404,
+                )
+            open_v = self._guardrails.check_restaurant_is_open(
+                is_open=bool(cached_target["restaurant_is_open"]),
+                restaurant_id=cached_target["restaurant_id"],
+                restaurant_name=cached_target["restaurant_name"],
+            )
+            if open_v is not None:
+                raise DomainError(open_v.code, open_v.message, status_code=422, details=open_v.details)
+            if not cached_target.get("dish_id"):
+                raise DomainError(
+                    code="DISH_NOT_FOUND",
+                    message=f"Dish '{dish_id}' not found at restaurant '{restaurant_id}'.",
+                    status_code=404,
+                )
+            if expected_dish_name and not _dish_names_match(expected_dish_name, cached_target["dish_name"]):
+                matches = await self._find_matching_safe_dishes(
+                    user,
+                    restaurant_id=restaurant_id,
+                    expected_dish_name=expected_dish_name,
+                )
+                match_hint = (
+                    " Matching safe dishes at this restaurant: "
+                    + ", ".join(f"{m['dish_id']} ({m['name']} - ₹{m['price']})" for m in matches)
+                    if matches
+                    else f" Call get_menu(restaurant_id='{restaurant_id}', query='{expected_dish_name}') to find the exact dish_id."
+                )
+                raise DomainError(
+                    code="DISH_NAME_MISMATCH",
+                    message=(
+                        f"Dish ID '{dish_id}' is '{cached_target['dish_name']}' (₹{cached_target['price']}), "
+                        f"not '{expected_dish_name}'.{match_hint}"
+                    ),
+                    status_code=422,
+                    details={
+                        "restaurant_id": restaurant_id,
+                        "dish_id": dish_id,
+                        "actual_dish_name": cached_target["dish_name"],
+                        "expected_dish_name": expected_dish_name,
+                        "matching_dishes": matches,
+                    },
+                )
+            dish_v = self._guardrails.check_dish_allowed(
+                user_diet=user.diet,
+                user_allergens=user.allergens,
+                dish_id=cached_target["dish_id"],
+                dish_name=cached_target["dish_name"],
+                dish_veg_type=cached_target["veg_type"],
+                jain_friendly=bool(cached_target["jain_friendly"]),
+                dish_allergens=list(cached_target.get("allergens") or []),
+            )
+            if dish_v is not None:
+                raise DomainError(dish_v.code, dish_v.message, status_code=422, details=dish_v.details)
 
         # Single DB round-trip fetching cart + current restaurant + target restaurant + target dish.
         target = await self._cart_repo.get_cart_and_target(
@@ -157,39 +305,68 @@ class CartService:
             await self._invalidate_confirmations(user.user_id)
             return await self.view_cart(user)
 
-        if not target.get("target_restaurant_id"):
-            raise DomainError(
-                code="RESTAURANT_NOT_FOUND",
-                message=f"Restaurant '{restaurant_id}' not found.",
-                status_code=404,
+        if cached_target is None:
+            if not target.get("target_restaurant_id"):
+                raise DomainError(
+                    code="RESTAURANT_NOT_FOUND",
+                    message=f"Restaurant '{restaurant_id}' not found.",
+                    status_code=404,
+                )
+
+            open_v = self._guardrails.check_restaurant_is_open(
+                is_open=bool(target["target_restaurant_is_open"]),
+                restaurant_id=target["target_restaurant_id"],
+                restaurant_name=target["target_restaurant_name"],
             )
+            if open_v is not None:
+                raise DomainError(open_v.code, open_v.message, status_code=422, details=open_v.details)
 
-        open_v = self._guardrails.check_restaurant_is_open(
-            is_open=bool(target["target_restaurant_is_open"]),
-            restaurant_id=target["target_restaurant_id"],
-            restaurant_name=target["target_restaurant_name"],
-        )
-        if open_v is not None:
-            raise DomainError(open_v.code, open_v.message, status_code=422, details=open_v.details)
+            if not target.get("target_dish_id"):
+                raise DomainError(
+                    code="DISH_NOT_FOUND",
+                    message=f"Dish '{dish_id}' not found at restaurant '{restaurant_id}'.",
+                    status_code=404,
+                )
 
-        if not target.get("target_dish_id"):
-            raise DomainError(
-                code="DISH_NOT_FOUND",
-                message=f"Dish '{dish_id}' not found at restaurant '{restaurant_id}'.",
-                status_code=404,
+            if expected_dish_name and not _dish_names_match(expected_dish_name, target["target_dish_name"]):
+                matches = await self._find_matching_safe_dishes(
+                    user,
+                    restaurant_id=restaurant_id,
+                    expected_dish_name=expected_dish_name,
+                )
+                match_hint = (
+                    " Matching safe dishes at this restaurant: "
+                    + ", ".join(f"{m['dish_id']} ({m['name']} - ₹{m['price']})" for m in matches)
+                    if matches
+                    else ""
+                )
+                raise DomainError(
+                    code="DISH_NAME_MISMATCH",
+                    message=(
+                        f"Dish ID '{dish_id}' is '{target['target_dish_name']}', "
+                        f"not '{expected_dish_name}'.{match_hint}"
+                    ),
+                    status_code=422,
+                    details={
+                        "restaurant_id": restaurant_id,
+                        "dish_id": dish_id,
+                        "actual_dish_name": target["target_dish_name"],
+                        "expected_dish_name": expected_dish_name,
+                        "matching_dishes": matches,
+                    },
+                )
+
+            dish_v = self._guardrails.check_dish_allowed(
+                user_diet=user.diet,
+                user_allergens=user.allergens,
+                dish_id=target["target_dish_id"],
+                dish_name=target["target_dish_name"],
+                dish_veg_type=target["veg_type"],
+                jain_friendly=bool(target["jain_friendly"]),
+                dish_allergens=list(target.get("allergens") or []),
             )
-
-        dish_v = self._guardrails.check_dish_allowed(
-            user_diet=user.diet,
-            user_allergens=user.allergens,
-            dish_id=target["target_dish_id"],
-            dish_name=target["target_dish_name"],
-            dish_veg_type=target["veg_type"],
-            jain_friendly=bool(target["jain_friendly"]),
-            dish_allergens=list(target.get("allergens") or []),
-        )
-        if dish_v is not None:
-            raise DomainError(dish_v.code, dish_v.message, status_code=422, details=dish_v.details)
+            if dish_v is not None:
+                raise DomainError(dish_v.code, dish_v.message, status_code=422, details=dish_v.details)
 
         existing_rest_id = target.get("current_restaurant_id")
         switching_restaurant = bool(existing_rest_id and existing_rest_id != restaurant_id)

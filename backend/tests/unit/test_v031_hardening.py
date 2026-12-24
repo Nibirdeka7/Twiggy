@@ -47,7 +47,7 @@ def test_streaming_thinking_filter_handles_partial_boundaries() -> None:
 
 
 def test_compact_prior_tool_messages_preserves_current_turn_and_pairing() -> None:
-    big_payload = json.dumps(
+    old_payload = json.dumps(
         {
             "restaurants": [
                 {"id": f"R{i:03d}", "name": f"Rest {i}", "description": "x" * 200}
@@ -55,35 +55,48 @@ def test_compact_prior_tool_messages_preserves_current_turn_and_pairing() -> Non
             ]
         }
     )
-    current_payload = json.dumps({"restaurant": {"id": "R001"}, "safe_dishes": [{"id": "D0001"}] * 5})
+    prev_menu_payload = json.dumps(
+        {"restaurant": {"id": "R001"}, "safe_dishes": [{"id": "D0001", "name": "Dosa"}] * 10}
+    )
+    current_payload = json.dumps({"status": "UPDATED", "cart": {"total_inr": 240}})
 
     messages = [
         HumanMessage(content="Find spicy veg"),
         AIMessage(content="", tool_calls=[{"name": "search_restaurants", "args": {}, "id": "call_1"}]),
-        ToolMessage(content=big_payload, tool_call_id="call_1", name="search_restaurants"),
+        ToolMessage(content=old_payload, tool_call_id="call_1", name="search_restaurants"),
         AIMessage(content="Here are restaurants."),
         HumanMessage(content="Show menu for R001"),
         AIMessage(content="", tool_calls=[{"name": "get_menu", "args": {"restaurant_id": "R001"}, "id": "call_2"}]),
-        ToolMessage(content=current_payload, tool_call_id="call_2", name="get_menu"),
+        ToolMessage(content=prev_menu_payload, tool_call_id="call_2", name="get_menu"),
+        AIMessage(content="Here is the menu."),
+        HumanMessage(content="Add D0001"),
+        AIMessage(content="", tool_calls=[{"name": "add_to_cart", "args": {"dish_id": "D0001"}, "id": "call_3"}]),
+        ToolMessage(content=current_payload, tool_call_id="call_3", name="add_to_cart"),
     ]
     compacted = compact_prior_tool_messages(messages)
 
-    # Prior turn ToolMessage is compacted, keeping tool_call_id and name intact
-    prior_tm = compacted[2]
-    assert isinstance(prior_tm, ToolMessage)
-    assert prior_tm.tool_call_id == "call_1"
-    assert prior_tm.name == "search_restaurants"
-    assert len(prior_tm.content) < 120
-    assert "9 results" in prior_tm.content
+    # Turn older than 2 human turns ago IS compacted, preserving tool_call_id & name
+    old_tm = compacted[2]
+    assert isinstance(old_tm, ToolMessage)
+    assert old_tm.tool_call_id == "call_1"
+    assert old_tm.name == "search_restaurants"
+    assert len(old_tm.content) < 120
+    assert "9 results" in old_tm.content
+
+    # Immediately preceding human turn ToolMessage stays VERBATIM (no menu amnesia!)
+    prev_tm = compacted[6]
+    assert isinstance(prev_tm, ToolMessage)
+    assert prev_tm.tool_call_id == "call_2"
+    assert prev_tm.content == prev_menu_payload
 
     # Current turn ToolMessage stays verbatim
-    current_tm = compacted[6]
+    current_tm = compacted[10]
     assert isinstance(current_tm, ToolMessage)
-    assert current_tm.tool_call_id == "call_2"
+    assert current_tm.tool_call_id == "call_3"
     assert current_tm.content == current_payload
 
     # Original state list was NOT mutated
-    assert messages[2].content == big_payload
+    assert messages[2].content == old_payload
 
 
 @pytest.mark.asyncio
@@ -464,14 +477,13 @@ async def test_cart_out_high_value_warning_over_2000() -> None:
     # 2 * 1980 + 20 fee = 3980 (> 2000 threshold -> sets requires_high_value_reconfirm & high_value_warning)
     hv_add = await svc.add_to_cart(user, restaurant_id="R001", dish_id="D001", quantity=2, mode="set")
     hv_view = await svc.view_cart(user)
-    expected_msg = (
-        "HIGH-VALUE ORDER (>₹2,000): Total is ₹3980. You MUST call preview_order "
-        "and explicitly tell the user that orders above ₹2,000 require an extra confirmation before placing."
-    )
+    expected_msg = "This order is above ₹2,000 and requires a second confirmation before placing."
     for out in (hv_add, hv_view):
         assert out.total_inr == 3980
         assert out.over_budget is True
         assert out.requires_high_value_reconfirm is True
         assert out.high_value_warning == expected_msg
+        assert "You MUST call" not in (out.high_value_warning or "")
+        assert "confirm_high_value=true" not in (out.high_value_warning or "")
 
     assert "CRITICAL >₹2,000 RULE" in AGENT_POLICIES

@@ -10,6 +10,7 @@ from psycopg.errors import InvalidTextRepresentation
 from app.core.exceptions import DomainError
 from app.guardrails.engine import GuardrailEngine
 from app.repositories.order_repo import OrderRepository
+from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.order import (
     HIGH_VALUE_THRESHOLD_INR,
@@ -79,10 +80,12 @@ class OrderService:
         order_repo: OrderRepository,
         guardrails: GuardrailEngine | None = None,
         event_bus: EventBus | None = None,
+        restaurant_repo: RestaurantRepository | None = None,
     ) -> None:
         self._order_repo = order_repo
         self._guardrails = guardrails or GuardrailEngine()
         self._event_bus = event_bus or get_event_bus()
+        self._restaurant_repo = restaurant_repo
 
     async def place_order(
         self,
@@ -157,6 +160,11 @@ class OrderService:
             delivery_address=resolved_address,
             idempotency_key=idempotency_key.strip() if idempotency_key else None,
             validate_callback=_validate,
+            cached_restaurant_lookup=(
+                self._restaurant_repo.get_restaurant
+                if self._restaurant_repo is not None
+                else None
+            ),
         )
         order_out = _to_order_out(order_row, item_rows)
         if not was_replay:

@@ -16,7 +16,7 @@ from app.guardrails.injection import (
     sanitize_catalog_text_with_count,
     wrap_untrusted_catalog_data,
 )
-from app.schemas.auth import UserContext
+from app.schemas.auth import EvalTokenRequest, ProfilePatchRequest, SignupRequest, UserContext
 from app.services.auth_service import _cache_get, _cache_set, invalidate_user_token_cache
 from app.services.confirmation_service import compute_cart_hash
 from app.services.restaurant_service import RestaurantService
@@ -280,3 +280,22 @@ def test_engine_facade() -> None:
         )
         is not None
     )
+
+
+@pytest.mark.parametrize("raw_diet", ["non-veg", "non_veg", "Non-Veg", " NON VEG ", "nonveg"])
+def test_auth_diet_input_normalization(raw_diet: str) -> None:
+    eval_req = EvalTokenRequest(diet=raw_diet, city="Bengaluru", budget=500)  # type: ignore[arg-type]
+    assert eval_req.diet == "nonveg"
+
+    signup_req = SignupRequest(
+        name="Test User",
+        email="test@example.com",
+        password="password123",
+        city="Bengaluru",
+        diet=raw_diet,  # type: ignore[arg-type]
+    )
+    assert signup_req.diet == "nonveg"
+
+    patch_req = ProfilePatchRequest(diet=raw_diet)  # type: ignore[arg-type]
+    assert patch_req.diet == "nonveg"
+    assert ProfilePatchRequest(diet=None).diet is None

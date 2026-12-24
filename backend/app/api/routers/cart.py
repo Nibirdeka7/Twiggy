@@ -33,6 +33,7 @@ async def add_cart_item(
         quantity=body.quantity,
         mode=body.mode,
         clear_other_restaurant=body.clear_other_restaurant,
+        expected_dish_name=body.expected_dish_name,
     )
 
 

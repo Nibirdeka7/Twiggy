@@ -9,7 +9,7 @@ from app.agent.prompts.policies import AGENT_POLICIES
 from app.agent.prompts.system import SYSTEM_PERSONA
 
 
-def build_system_prompt(
+def build_system_prompt_parts(
     *,
     user_profile: dict[str, Any],
     cart_snapshot: dict[str, Any],
@@ -17,8 +17,9 @@ def build_system_prompt(
     working_memory: dict[str, Any] | None = None,
     weather_time_context: dict[str, Any] | None = None,
     active_group_session: dict[str, Any] | None = None,
-) -> str:
-    """Assemble the complete system prompt for each agent reasoning step."""
+) -> tuple[str, str]:
+    """Return (static_system_and_policies, dynamic_context) for Bedrock prompt caching."""
+    static_part = f"{SYSTEM_PERSONA}\n{AGENT_POLICIES}"
     profile_json = json.dumps(user_profile, ensure_ascii=False)
     cart_json = json.dumps(cart_snapshot, ensure_ascii=False)
     past_orders_json = json.dumps(past_orders_summary or [], ensure_ascii=False)
@@ -50,11 +51,31 @@ def build_system_prompt(
         if active_group_session
         else ""
     )
-    return (
-        f"{SYSTEM_PERSONA}\n"
-        f"{AGENT_POLICIES}\n"
+    dynamic_part = (
         f"<user_profile>{profile_json}</user_profile>\n"
         f"<live_cart>{cart_json}</live_cart>\n"
         f"<past_orders>{past_orders_json}</past_orders>\n"
         f"<working_memory>{memory_json}{lookup_block}</working_memory>{weather_block}{group_block}"
     )
+    return static_part, dynamic_part
+
+
+def build_system_prompt(
+    *,
+    user_profile: dict[str, Any],
+    cart_snapshot: dict[str, Any],
+    past_orders_summary: list[dict[str, Any]] | None = None,
+    working_memory: dict[str, Any] | None = None,
+    weather_time_context: dict[str, Any] | None = None,
+    active_group_session: dict[str, Any] | None = None,
+) -> str:
+    """Assemble the complete system prompt string for each agent reasoning step."""
+    static_part, dynamic_part = build_system_prompt_parts(
+        user_profile=user_profile,
+        cart_snapshot=cart_snapshot,
+        past_orders_summary=past_orders_summary,
+        working_memory=working_memory,
+        weather_time_context=weather_time_context,
+        active_group_session=active_group_session,
+    )
+    return f"{static_part}\n{dynamic_part}"
