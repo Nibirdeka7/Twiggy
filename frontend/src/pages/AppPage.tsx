@@ -35,6 +35,7 @@ import type {
   OrderOut,
   OrderPreviewOut,
   OrderStatusMeta,
+  PreviewCardStatus,
   RecommendationContext,
   ToolCallTrace,
   UsageMeta,
@@ -98,6 +99,7 @@ export default function AppPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+  const [previewStatuses, setPreviewStatuses] = useState<Record<string, PreviewCardStatus>>({});
 
   const [toast, setToast] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
@@ -118,6 +120,7 @@ export default function AppPage() {
   const streamAbortRef = useRef<AbortController | null>(null);
   const orderStreamsRef = useRef<Map<string, AbortController>>(new Map());
   const sendingRef = useRef(false);
+  const activeConfirmingIdRef = useRef<string | null>(null);
   const seenStatusKeysRef = useRef<Set<string>>(new Set());
 
   const {
@@ -263,8 +266,9 @@ export default function AppPage() {
 
   const hasActivePreview = useMemo(() => {
     const lastNonStatus = [...messages].reverse().find((m) => m.role !== "status");
-    return Boolean(lastNonStatus?.role === "assistant" && lastNonStatus.preview);
-  }, [messages]);
+    const previewId = lastNonStatus?.role === "assistant" ? lastNonStatus.preview?.confirmation_id : null;
+    return Boolean(previewId && previewStatuses[previewId] === "active");
+  }, [messages, previewStatuses]);
 
   const quickChips = useMemo(() => {
     if (hasActivePreview) {
@@ -425,11 +429,33 @@ export default function AppPage() {
     try {
       const updated = await api.patchCartItem(itemId, nextQty);
       setCart(updated);
+      setPreviewStatuses((prev) => {
+        let changed = false;
+        const next: Record<string, PreviewCardStatus> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v === "active" || v === "submitting") {
+            next[k] = "outdated";
+            changed = true;
+          } else {
+            next[k] = v;
+          }
+        }
+        return changed ? next : prev;
+      });
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Failed to update cart item.");
     } finally {
       setUpdatingItemId(null);
     }
+  }
+
+  function handleConfirmPreview(confirmationId: string) {
+    if (sending || sendingRef.current) return;
+    const status = previewStatuses[confirmationId] ?? "active";
+    if (status !== "active") return;
+    activeConfirmingIdRef.current = confirmationId;
+    setPreviewStatuses((prev) => ({ ...prev, [confirmationId]: "submitting" }));
+    void sendMessage("Yes, confirm");
   }
 
   async function sendMessage(text: string) {
@@ -448,6 +474,7 @@ export default function AppPage() {
     const userMsgId = `u-${Date.now()}`;
     const assistantMsgId = `a-${Date.now() + 1}`;
     let accumulatedReply = "";
+    let placedInTurn = false;
     setMessages((prev) => [
       ...prev,
       { id: userMsgId, role: "user", content: trimmed },
@@ -512,13 +539,60 @@ export default function AppPage() {
             );
           } else if (evt.event === "cart_updated" && data.cart) {
             setCart(data.cart as CartOut);
+            if (!placedInTurn) {
+              setPreviewStatuses((prev) => {
+                let changed = false;
+                const next: Record<string, PreviewCardStatus> = {};
+                for (const [k, v] of Object.entries(prev)) {
+                  if (v === "active" || v === "submitting") {
+                    next[k] = "outdated";
+                    changed = true;
+                  } else {
+                    next[k] = v;
+                  }
+                }
+                return changed ? next : prev;
+              });
+            }
           } else if (evt.event === "preview_ready") {
             const preview = evt.data as OrderPreviewOut;
+            setPreviewStatuses((prev) => {
+              const next: Record<string, PreviewCardStatus> = {};
+              for (const [k, v] of Object.entries(prev)) {
+                next[k] =
+                  k !== preview.confirmation_id && (v === "active" || v === "submitting")
+                    ? "outdated"
+                    : v;
+              }
+              if (next[preview.confirmation_id] !== "placed") {
+                next[preview.confirmation_id] = "active";
+              }
+              return next;
+            });
             setMessages((prev) =>
               prev.map((m) => (m.id === assistantMsgId ? { ...m, preview } : m)),
             );
           } else if (evt.event === "order_placed" && typeof data.order_id === "string") {
             const newOrderId = data.order_id;
+            placedInTurn = true;
+            const targetConfId = activeConfirmingIdRef.current;
+            activeConfirmingIdRef.current = null;
+            setPreviewStatuses((prev) => {
+              const next: Record<string, PreviewCardStatus> = { ...prev };
+              let markedTarget = false;
+              if (targetConfId && next[targetConfId] !== undefined) {
+                next[targetConfId] = "placed";
+                markedTarget = true;
+              }
+              for (const [k, v] of Object.entries(next)) {
+                if (k === targetConfId) continue;
+                if (v === "submitting" || v === "active") {
+                  next[k] = markedTarget ? "outdated" : "placed";
+                  markedTarget = true;
+                }
+              }
+              return next;
+            });
             setActiveOrderId(newOrderId);
             setDockTab("orders");
             subscribeOrderStream(newOrderId);
@@ -536,7 +610,20 @@ export default function AppPage() {
               speak(stripThinkingTags(accumulatedReply));
             }
           } else if (evt.event === "error") {
-            showToast("error", String(data.message || "Genie encountered an error."));
+            const errMsg = String(data.message || "Genie encountered an error.");
+            showToast("error", errMsg);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId
+                  ? {
+                      ...m,
+                      isStreaming: false,
+                      active_tools: [],
+                      content: m.content || `Sorry, I couldn't complete that request: ${errMsg}`,
+                    }
+                  : m,
+              ),
+            );
           }
         },
         controller.signal,
@@ -551,6 +638,20 @@ export default function AppPage() {
           m.id === assistantMsgId ? { ...m, isStreaming: false, active_tools: [] } : m,
         ),
       );
+      activeConfirmingIdRef.current = null;
+      setPreviewStatuses((prev) => {
+        let changed = false;
+        const next: Record<string, PreviewCardStatus> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v === "submitting") {
+            next[k] = "active";
+            changed = true;
+          } else {
+            next[k] = v;
+          }
+        }
+        return changed ? next : prev;
+      });
       sendingRef.current = false;
       setSending(false);
       window.setTimeout(() => inputRef.current?.focus(), 0);
@@ -873,8 +974,9 @@ export default function AppPage() {
                       {msg.preview && (
                         <OrderPreviewCard
                           preview={msg.preview}
+                          status={previewStatuses[msg.preview.confirmation_id] ?? "active"}
                           disabled={sending}
-                          onConfirm={() => void sendMessage("Yes, confirm")}
+                          onConfirm={() => handleConfirmPreview(msg.preview!.confirmation_id)}
                         />
                       )}
                     </div>

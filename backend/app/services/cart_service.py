@@ -19,9 +19,11 @@ from app.schemas.order import HIGH_VALUE_THRESHOLD_INR
 from app.services.eta_service import delivery_fee_inr, haversine_km, travel_minutes
 
 
-HIGH_VALUE_WARNING_MESSAGE = (
-    "This order is above ₹2,000 and requires a second confirmation before placing."
-)
+def format_high_value_cart_warning(total_inr: int) -> str:
+    return (
+        f"Total ₹{total_inr} exceeds the ₹2,000 high-value threshold; "
+        "call preview_order now so the user can review and confirm."
+    )
 
 _NAME_STOPWORDS = frozenset({"the", "a", "an", "of", "with", "and", "in"})
 _VARIANT_WORDS = frozenset(
@@ -118,7 +120,7 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
     fee = delivery_fee_inr(subtotal, dist_km)
     total = subtotal + fee
     requires_hv = total > HIGH_VALUE_THRESHOLD_INR
-    hv_warning = HIGH_VALUE_WARNING_MESSAGE if requires_hv else None
+    hv_warning = format_high_value_cart_warning(total) if requires_hv else None
     return CartOut(
         is_empty=False,
         cart_id=str(header["cart_id"]) if header.get("cart_id") else None,

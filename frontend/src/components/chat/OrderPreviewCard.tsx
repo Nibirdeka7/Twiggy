@@ -1,16 +1,23 @@
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
-import type { OrderPreviewOut } from "../../types/api";
+import type { OrderPreviewOut, PreviewCardStatus } from "../../types/api";
 import DietDot from "../common/DietDot";
 
 interface Props {
   preview: OrderPreviewOut;
+  status?: PreviewCardStatus;
   onConfirm: () => void;
   disabled?: boolean;
 }
 
-export default function OrderPreviewCard({ preview, onConfirm, disabled }: Props) {
+export default function OrderPreviewCard({
+  preview,
+  status = "active",
+  onConfirm,
+  disabled,
+}: Props) {
   const hasGroupItems = preview.items.some((i) => Boolean(i.added_by_name));
   const isHighValue = Boolean(preview.requires_high_value_reconfirm);
+  const isLocked = status !== "active" || Boolean(disabled);
 
   return (
     <div className="mt-3 w-full max-w-[460px] rounded-2xl bg-white border border-[#E6E1D6] shadow-[0_2px_12px_rgba(28,25,23,0.05)] p-5 space-y-4">
@@ -88,24 +95,42 @@ export default function OrderPreviewCard({ preview, onConfirm, disabled }: Props
         >
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            {isHighValue
-              ? "Orders above ₹2,000 require a second confirmation step before placing."
-              : preview.warning?.replace(/\s*\(confirm_high_value\s*=\s*true\)/gi, "")}
+            {isHighValue && preview.over_budget
+              ? `Total ₹${preview.total_inr} exceeds your ₹${preview.user_budget_inr} budget and the ₹2,000 high-value threshold. Please confirm to place this order.`
+              : isHighValue
+                ? `Total ₹${preview.total_inr} is above the ₹2,000 high-value threshold. Please confirm to place this order.`
+                : preview.warning?.replace(/\s*\(confirm_high_value\s*=\s*true\)/gi, "")}
           </span>
         </div>
       )}
 
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onConfirm}
-        className="w-full inline-flex items-center justify-center gap-2 bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer num-tabular"
-      >
-        <CheckCircle2 className="w-4 h-4" />
-        {isHighValue
-          ? "Confirm High-Value Order (Step 1 of 2)"
-          : `Confirm & Place Order (₹${preview.total_inr})`}
-      </button>
+      {status === "placed" ? (
+        <div className="w-full inline-flex items-center justify-center rounded-full bg-[#ECF7F0] border border-[#1F7A4C]/25 text-[#1F7A4C] font-semibold text-sm py-2.5 select-none">
+          ✓ Order Placed
+        </div>
+      ) : status === "outdated" ? (
+        <button
+          type="button"
+          disabled
+          className="w-full inline-flex items-center justify-center rounded-xl bg-[#F2EFE9] border border-[#E6E1D6] text-[#A8A29E] font-medium text-sm py-2.5 cursor-not-allowed"
+        >
+          Preview Outdated
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={isLocked}
+          onClick={onConfirm}
+          className="w-full inline-flex items-center justify-center gap-2 bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer disabled:cursor-not-allowed num-tabular"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          {status === "submitting"
+            ? "Confirming..."
+            : isHighValue
+              ? `Confirm High-Value Order (₹${preview.total_inr})`
+              : `Confirm & Place Order (₹${preview.total_inr})`}
+        </button>
+      )}
     </div>
   );
 }

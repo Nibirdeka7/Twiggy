@@ -186,10 +186,15 @@ async def run_genie_sse(
                         "mcp_tools": mcp_tools,
                     }
                 }
-                final_state = await genie_graph.ainvoke(
-                    {"messages": [HumanMessage(content=message)]},
-                    config=config,
+                final_state = await asyncio.wait_for(
+                    genie_graph.ainvoke(
+                        {"messages": [HumanMessage(content=message)]},
+                        config=config,
+                    ),
+                    timeout=90.0,
                 )
+        except asyncio.TimeoutError:
+            run_error = TimeoutError("Genie timed out while waiting for upstream response (>90s).")
         except Exception as exc:  # noqa: BLE001
             run_error = exc
         finally:
@@ -197,15 +202,19 @@ async def run_genie_sse(
 
     task = asyncio.create_task(_execute_graph())
     emitted_tokens = False
-    while True:
-        item = await event_queue.get()
-        if item is None:
-            break
-        ev_name, ev_payload = item
-        if ev_name == "token" and ev_payload.get("delta"):
-            emitted_tokens = True
-        yield (ev_name, ev_payload)
-    await task
+    try:
+        while True:
+            item = await event_queue.get()
+            if item is None:
+                break
+            ev_name, ev_payload = item
+            if ev_name == "token" and ev_payload.get("delta"):
+                emitted_tokens = True
+            yield (ev_name, ev_payload)
+    finally:
+        if not task.done():
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
     if run_error is not None:
         detail = _format_exception_tree(run_error)

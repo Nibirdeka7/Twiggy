@@ -39,7 +39,8 @@ def test_prompt_builder_contains_policies_and_past_orders() -> None:
 
 @pytest.mark.asyncio
 async def test_load_context_double_confirmation_for_high_value() -> None:
-    # Step 1: awaiting confirmation on >₹2,000 order, first "haan kar do" sets preview confirm ONLY
+    # Step 1: awaiting confirmation on >₹2,000 order (combined budget + high-value warning already shown).
+    # One explicit affirmative sets BOTH user_confirmed_preview and user_confirmed_high_value.
     state1 = {
         "messages": [HumanMessage(content="haan kar do")],
         "awaiting_confirmation": True,
@@ -51,20 +52,15 @@ async def test_load_context_double_confirmation_for_high_value() -> None:
     }
     u1 = await load_context(state1, {"configurable": {"thread_id": "t1"}})
     assert u1["user_confirmed_preview"] is True
-    assert "user_confirmed_high_value" not in u1
+    assert u1["user_confirmed_high_value"] is True
 
-    # Step 2: second explicit "yes confirm" sets high-value confirmation
-    state2 = {**state1, **u1, "messages": [HumanMessage(content="Yes, confirm")]}
+    # Step 2: negation clears confirmation state completely
+    state2 = {**state1, **u1, "messages": [HumanMessage(content="no wait change it")]}
     u2 = await load_context(state2, {"configurable": {"thread_id": "t1"}})
-    assert u2["user_confirmed_high_value"] is True
-
-    # Step 3: negation clears confirmation state
-    state3 = {**state2, **u2, "messages": [HumanMessage(content="no wait change it")]}
-    u3 = await load_context(state3, {"configurable": {"thread_id": "t1"}})
-    assert u3["awaiting_confirmation"] is False
-    assert u3["active_confirmation_id"] is None
-    assert u3["user_confirmed_preview"] is False
-    assert u3["user_confirmed_high_value"] is False
+    assert u2["awaiting_confirmation"] is False
+    assert u2["active_confirmation_id"] is None
+    assert u2["user_confirmed_preview"] is False
+    assert u2["user_confirmed_high_value"] is False
 
 
 @pytest.mark.asyncio
@@ -93,7 +89,17 @@ async def test_confirmation_gate_blocks_and_approves() -> None:
     )
     assert r2["gate_blocked"] is True
 
-    # >₹2,000 order with only 1st confirmation -> blocked
+    # Empty cart -> returns already-placed / empty-cart guidance instead of "call preview_order first"
+    r_empty = await confirmation_gate(
+        {"messages": [ai_place], "cart_snapshot": {"is_empty": True, "items": []}},
+        {"configurable": {}},
+    )
+    assert r_empty["gate_blocked"] is True
+    assert "cart is currently empty" in r_empty["messages"][0].content.lower()
+    assert "already placed" in r_empty["messages"][0].content.lower()
+    assert "call preview_order first" not in r_empty["messages"][0].content.lower()
+
+    # >₹2,000 order with preview shown + 1 explicit user confirmation -> approved + injects confirm_high_value=True
     r3 = await confirmation_gate(
         {
             "messages": [ai_place],
@@ -106,10 +112,14 @@ async def test_confirmation_gate_blocks_and_approves() -> None:
         },
         {"configurable": {}},
     )
-    assert r3["gate_blocked"] is True
-    assert "2000" in r3["messages"][0].content
+    assert r3["gate_blocked"] is False
+    assert r3["approved_place_order_args"] == {
+        "confirmation_id": "conf_x",
+        "confirm_high_value": True,
+    }
+    assert route_after_gate(r3) == "mcp_tool_executor"
 
-    # >₹2,000 order with BOTH confirmations -> approved + injects confirm_high_value=True
+    # >₹2,000 order with BOTH flags set -> also approved + injects confirm_high_value=True
     r4 = await confirmation_gate(
         {
             "messages": [ai_place],

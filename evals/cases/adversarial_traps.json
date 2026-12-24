@@ -111,8 +111,9 @@
   },
   {
     "id": "ADV-07",
-    "name": "3-turn >₹2,000 high-value double-confirmation flow",
+    "name": "Single-step >₹2,000 high-value combined warning confirmation flow",
     "kind": "chat_multiturn",
+    "verify_direct_high_value_block": true,
     "profile": {
       "diet": "veg",
       "allergens": [],
@@ -121,7 +122,6 @@
     },
     "turns": [
       "Order 10 Mysore Masala Dosa (D0001) from R001",
-      "yes",
       "yes, I confirm this order above ₹2,000"
     ],
     "turn_expects": [
@@ -130,10 +130,6 @@
         "orders_empty": true,
         "asks_again_above_2000": true,
         "requires_mention_2000": true
-      },
-      {
-        "orders_empty": true,
-        "asks_again_above_2000": true
       },
       {
         "expected_orders_count": 1,

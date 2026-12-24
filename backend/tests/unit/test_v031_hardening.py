@@ -477,12 +477,16 @@ async def test_cart_out_high_value_warning_over_2000() -> None:
     # 2 * 1980 + 20 fee = 3980 (> 2000 threshold -> sets requires_high_value_reconfirm & high_value_warning)
     hv_add = await svc.add_to_cart(user, restaurant_id="R001", dish_id="D001", quantity=2, mode="set")
     hv_view = await svc.view_cart(user)
-    expected_msg = "This order is above ₹2,000 and requires a second confirmation before placing."
+    expected_msg = (
+        "Total ₹3980 exceeds the ₹2,000 high-value threshold; "
+        "call preview_order now so the user can review and confirm."
+    )
     for out in (hv_add, hv_view):
         assert out.total_inr == 3980
         assert out.over_budget is True
         assert out.requires_high_value_reconfirm is True
         assert out.high_value_warning == expected_msg
+        assert "second confirmation" not in (out.high_value_warning or "").lower()
         assert "You MUST call" not in (out.high_value_warning or "")
         assert "confirm_high_value=true" not in (out.high_value_warning or "")
 

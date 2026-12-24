@@ -170,8 +170,10 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
     prompt_cart = dict(state.get("cart_snapshot") or {})
     if state.get("active_confirmation_id") and state.get("awaiting_confirmation"):
         if prompt_cart.get("requires_high_value_reconfirm"):
+            total_val = prompt_cart.get("total_inr") or state.get("preview_total_inr") or 0
             prompt_cart["high_value_warning"] = (
-                "This order is above ₹2,000 and requires a second confirmation before placing."
+                f"Total ₹{total_val} exceeds the ₹2,000 high-value threshold. "
+                "Order preview is active; ask the user to confirm once to place this order."
             )
 
     static_part, dynamic_part = build_system_prompt_parts(

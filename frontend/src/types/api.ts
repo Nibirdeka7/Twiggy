@@ -173,6 +173,8 @@ export interface OrderStatusMeta {
   remaining_eta_mins?: number;
 }
 
+export type PreviewCardStatus = "active" | "submitting" | "placed" | "outdated";
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant" | "status";

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.agent.prompts.examples import FEW_SHOT_EXAMPLES
 from app.agent.prompts.policies import AGENT_POLICIES
 from app.agent.prompts.system import SYSTEM_PERSONA
 
@@ -19,7 +20,7 @@ def build_system_prompt_parts(
     active_group_session: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
     """Return (static_system_and_policies, dynamic_context) for Bedrock prompt caching."""
-    static_part = f"{SYSTEM_PERSONA}\n{AGENT_POLICIES}"
+    static_part = f"{SYSTEM_PERSONA}\n{AGENT_POLICIES}\n{FEW_SHOT_EXAMPLES}"
     profile_json = json.dumps(user_profile, ensure_ascii=False)
     cart_json = json.dumps(cart_snapshot, ensure_ascii=False)
     past_orders_json = json.dumps(past_orders_summary or [], ensure_ascii=False)

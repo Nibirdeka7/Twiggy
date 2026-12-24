@@ -80,6 +80,8 @@ async def search_restaurants(
     """Search open restaurants in the user's city with safe matching dishes.
 
     Mapping guidance:
+    - Valid `cuisine` values (ONLY these 8): 'Biryani', 'Chinese', 'Desserts', 'Healthy', 'North Indian', 'Seafood', 'South Indian', 'Street Food'.
+    - NEVER pass 'Vegetarian', 'Veg', 'Jain', or 'Non-Veg' as `cuisine` (diet and allergens are enforced automatically from the user's profile, or use `diet`).
     - NEVER invent optional filter arguments (`min_spice`, `cuisine`, `max_eta_mins`, `min_rating`).
       Only pass `min_spice` when the user EXPLICITLY asks for spicy/teekha/masaledar/mirchi/chatpata food;
       otherwise leave `min_spice=None`.

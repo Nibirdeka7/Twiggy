@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.state import GenieState
+from app.schemas.order import HIGH_VALUE_THRESHOLD_INR
 
 _AFFIRMATIVE_RE = re.compile(
     r"\b(?:yes|yeah|yep|yup|confirm|confirmed|go ahead|place it|place the order|order it|haan|ha|kar do|order kar do|pakka|sure)\b",
@@ -109,11 +110,10 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
             )
         elif is_aff:
             needs_hv = bool(state.get("requires_high_value_reconfirm")) or (
-                int(state.get("preview_total_inr") or 0) > 2000
+                int(state.get("preview_total_inr") or 0) > HIGH_VALUE_THRESHOLD_INR
             )
-            if not state.get("user_confirmed_preview"):
-                updates["user_confirmed_preview"] = True
-            elif needs_hv and not state.get("user_confirmed_high_value"):
+            updates["user_confirmed_preview"] = True
+            if needs_hv:
                 updates["user_confirmed_high_value"] = True
 
     return updates

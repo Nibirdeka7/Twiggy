@@ -269,12 +269,15 @@ async def test_cart_and_preview_warnings_contain_no_internal_instructions() -> N
     assert cart.total_inr > 2000
     assert cart.requires_high_value_reconfirm is True
     assert cart.high_value_warning is not None
+    assert "second confirmation" not in cart.high_value_warning.lower()
     assert "You MUST call" not in cart.high_value_warning
     assert "confirm_high_value=true" not in cart.high_value_warning
 
     preview = await conf_svc.preview_order(_veg_user())
     assert preview.requires_high_value_reconfirm is True
     assert preview.warning is not None
+    assert "exceeds your ₹500 budget and the ₹2,000 high-value threshold" in preview.warning
+    assert "second confirmation" not in preview.warning.lower()
     assert "You MUST call" not in preview.warning
     assert "confirm_high_value=true" not in preview.warning
 

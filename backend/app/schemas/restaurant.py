@@ -60,3 +60,4 @@ class MenuOut(BaseModel):
     restaurant: RestaurantOut
     safe_dishes: list[DishOut] = Field(default_factory=list)
     blocked_count: int = 0
+    fallback_note: str | None = None

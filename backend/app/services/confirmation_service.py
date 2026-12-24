@@ -171,8 +171,16 @@ class ConfirmationService:
         )
 
         warning: str | None = None
-        if requires_high_value:
-            warning = "This order is above ₹2,000 and requires a second confirmation before placing."
+        if requires_high_value and cart.over_budget:
+            warning = (
+                f"Total ₹{cart.total_inr} exceeds your ₹{user.default_budget} budget and "
+                "the ₹2,000 high-value threshold. Please confirm to place this order."
+            )
+        elif requires_high_value:
+            warning = (
+                f"Total ₹{cart.total_inr} exceeds the ₹2,000 high-value threshold. "
+                "Please confirm to place this order."
+            )
         elif cart.over_budget:
             warning = f"Order total ₹{cart.total_inr} exceeds your default budget of ₹{user.default_budget}."
 

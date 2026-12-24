@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -10,6 +11,59 @@ from typing import Any
 from psycopg_pool import AsyncConnectionPool
 
 perf_logger = logging.getLogger("twiggy.perf")
+
+_TYPO_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bbiriyani(?:s)?\b", re.IGNORECASE), "biryani"),
+    (re.compile(r"\bbriyani(?:s)?\b", re.IGNORECASE), "biryani"),
+    (re.compile(r"\bbiryany(?:s)?\b", re.IGNORECASE), "biryani"),
+    (re.compile(r"\bbiriani(?:s)?\b", re.IGNORECASE), "biryani"),
+    (re.compile(r"\bpanner(?:s)?\b", re.IGNORECASE), "paneer"),
+    (re.compile(r"\bpanir(?:s)?\b", re.IGNORECASE), "paneer"),
+    (re.compile(r"\bchh?olle\b", re.IGNORECASE), "chole"),
+    (re.compile(r"\bchhole\b", re.IGNORECASE), "chole"),
+    (re.compile(r"\bbhaturey\b", re.IGNORECASE), "bhature"),
+    (re.compile(r"\bbhatura\b", re.IGNORECASE), "bhature"),
+    (re.compile(r"\bmasla\b", re.IGNORECASE), "masala"),
+    (re.compile(r"\bmasalla\b", re.IGNORECASE), "masala"),
+    (re.compile(r"\bdabelly\b", re.IGNORECASE), "dabeli"),
+    (re.compile(r"\bvadapav\b", re.IGNORECASE), "vada pav"),
+)
+
+
+def normalize_food_query(query: str) -> str:
+    """Normalize common food spelling typos before matching dishes, cuisines, or names."""
+    cleaned = re.sub(r"\s+", " ", query.strip())
+    for pattern, replacement in _TYPO_PATTERNS:
+        cleaned = pattern.sub(replacement, cleaned)
+    return cleaned
+
+
+def is_restaurant_name_match(query: str, restaurant_id: str, restaurant_name: str) -> bool:
+    """Return True ONLY when `query` is an intentional restaurant-name/ID lookup.
+
+    Rules:
+    (a) `query` contains a digit (e.g. "Spice House 7", "Dosa Co 25", "R007"), OR
+    (b) `query` has >= 2 words AND at least 2 words match `restaurant_name`.
+    Single-word or generic dish queries (e.g. "biryani", "dosa", "butter chicken")
+    never match synthetic restaurant names like "Biryani Express 93".
+    """
+    q_clean = query.strip()
+    if not q_clean:
+        return False
+    q_lower = q_clean.lower()
+    r_name_lower = restaurant_name.lower()
+    r_id_lower = restaurant_id.lower()
+
+    if any(ch.isdigit() for ch in q_clean):
+        return q_lower == r_id_lower or q_lower in r_name_lower
+
+    q_words = re.findall(r"[a-z0-9]+", q_lower)
+    if len(q_words) >= 2:
+        r_words = set(re.findall(r"[a-z0-9]+", r_name_lower))
+        if len(set(q_words) & r_words) >= 2:
+            return True
+
+    return False
 
 
 @dataclass(frozen=True)
@@ -98,7 +152,8 @@ class RestaurantRepository:
         catalog = await self._load_catalog()
         city_lower = city.strip().lower()
         cuisine_lower = cuisine.strip().lower() if cuisine else None
-        q_lower = query.strip().lower() if query else None
+        norm_query = normalize_food_query(query) if (query and query.strip()) else None
+        q_lower = norm_query.lower() if norm_query else None
 
         matched: list[dict[str, Any]] = []
         for r in catalog.restaurants_list:
@@ -110,9 +165,9 @@ class RestaurantRepository:
                 continue
             if min_rating is not None and float(r["rating"]) < min_rating:
                 continue
-            if q_lower:
-                name_hit = q_lower in r["name"].lower()
-                cuisine_hit = q_lower in r["cuisine"].lower()
+            if q_lower and norm_query:
+                name_hit = is_restaurant_name_match(norm_query, r["id"], r["name"])
+                cuisine_hit = q_lower == r["cuisine"].lower()
                 dish_hit = any(
                     q_lower in d["name"].lower()
                     for d in catalog.dishes_by_restaurant.get(r["id"], [])

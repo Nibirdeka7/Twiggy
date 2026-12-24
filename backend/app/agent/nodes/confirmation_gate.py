@@ -28,9 +28,21 @@ async def confirmation_gate(state: GenieState, config: RunnableConfig) -> dict[s
         preview_total > HIGH_VALUE_THRESHOLD_INR
     )
     confirmed_hv = bool(state.get("user_confirmed_high_value"))
+    cart_snap = state.get("cart_snapshot")
+    cart_explicitly_empty = isinstance(cart_snap, dict) and (
+        cart_snap.get("is_empty") is True
+        or ("items" in cart_snap and len(cart_snap.get("items") or []) == 0)
+    )
 
     block_reason: str | None = None
-    if not active_conf_id or not awaiting:
+    if cart_explicitly_empty:
+        block_reason = (
+            "BLOCKED by confirmation_gate: Your cart is currently empty (the previous order "
+            "has already been placed or cleared). Do NOT call place_order or ask to confirm "
+            "an old order — clearly tell the user their order is already placed / cart is "
+            "empty and ask what they would like to order next."
+        )
+    elif not active_conf_id or not awaiting:
         block_reason = (
             "BLOCKED by confirmation_gate: You must call preview_order first and show the itemized "
             "summary, exact total, and ETA to the user before placing an order."
@@ -40,19 +52,13 @@ async def confirmation_gate(state: GenieState, config: RunnableConfig) -> dict[s
             "BLOCKED by confirmation_gate: Wait for the user to explicitly confirm (e.g. 'yes' / "
             "'confirm') in a new message before calling place_order."
         )
-    elif requires_hv and not confirmed_hv:
-        block_reason = (
-            f"BLOCKED by confirmation_gate: Order total ₹{preview_total} exceeds "
-            f"₹{HIGH_VALUE_THRESHOLD_INR}. Explicitly warn the user and ask for a SECOND "
-            "confirmation before calling place_order(confirm_high_value=True)."
-        )
 
     if block_reason is None:
         return {
             "gate_blocked": False,
             "approved_place_order_args": {
                 "confirmation_id": active_conf_id,
-                "confirm_high_value": bool(confirmed_hv),
+                "confirm_high_value": bool(confirmed_hv or requires_hv),
             },
         }
 
@@ -95,5 +101,6 @@ async def confirmation_gate(state: GenieState, config: RunnableConfig) -> dict[s
         "messages": tool_messages,
         "gate_blocked": True,
         "approved_place_order_args": None,
+        "turn_tool_steps": int(state.get("turn_tool_steps") or 0) + 1,
         "turn_tool_traces": traces,
     }
