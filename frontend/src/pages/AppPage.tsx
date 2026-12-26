@@ -885,7 +885,7 @@ export default function AppPage() {
                 <div className="pt-6 sm:pt-12 pb-6 space-y-6 sm:space-y-8">
                   <div className="text-center space-y-2.5">
                     <div className="w-10 h-10 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/15 text-[#D94E2A] flex items-center justify-center mx-auto mb-3">
-                      <Sparkles className="w-4 h-4" />
+                      {/* <Sparkles className="w-4 h-4" /> */}
                     </div>
                     <h1 className="font-display text-3xl sm:text-[34px] font-semibold text-[#1C1917] tracking-[-0.02em] leading-tight">
                       What are you craving today{firstName ? `, ${firstName}` : ""}?
