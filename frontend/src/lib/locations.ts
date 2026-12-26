@@ -121,6 +121,22 @@ export function addressMentionsDifferentCity(address: string, targetCity: Servic
   return false;
 }
 
+export function isAddressMatchingCity(address: string, city: string): boolean {
+  const trimmed = address.trim().toLowerCase();
+  if (!trimmed) return false;
+  const canonicalCity = normalizeServiceableCity(city);
+  if (!canonicalCity) return false;
+
+  for (const [alias, canonical] of Object.entries(CITY_ALIASES)) {
+    if (canonical !== canonicalCity) continue;
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`\\b${escaped}\\b`, "i").test(trimmed)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function matchSupportedCity(candidates: (string | undefined)[]): {
   matchedCity: ServiceableCity | null;
   detectedCity: string | null;

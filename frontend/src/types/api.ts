@@ -156,6 +156,8 @@ export interface ToolCallTrace {
   name: string;
   args: Record<string, unknown>;
   status: string;
+  kind?: "tool" | "guardrail" | "internal_retry";
+  internal?: boolean;
   latency_ms: number;
   injections_sanitized?: number;
   error?: string | null;

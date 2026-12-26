@@ -105,6 +105,7 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                 cart = payload.get("cart")
                 updates["last_added_dish_id"] = args.get("dish_id")
                 updates["active_confirmation_id"] = None
+                updates["active_order_preview"] = None
                 updates["preview_total_inr"] = None
                 updates["preview_cart_hash"] = None
                 updates["awaiting_confirmation"] = False
@@ -128,6 +129,15 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                     and new_hash == state.get("preview_cart_hash")
                 )
                 updates["active_confirmation_id"] = payload.get("confirmation_id")
+                updates["active_order_preview"] = {
+                    "confirmation_id": payload.get("confirmation_id"),
+                    "total_inr": payload.get("total_inr"),
+                    "delivery_address": payload.get("delivery_address") or "",
+                    "requires_high_value_reconfirm": bool(
+                        payload.get("requires_high_value_reconfirm")
+                    ),
+                    "expires_in_seconds": 300,
+                }
                 updates["preview_total_inr"] = payload.get("total_inr")
                 updates["preview_cart_hash"] = new_hash
                 updates["requires_high_value_reconfirm"] = bool(
@@ -143,6 +153,7 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                 order_id = payload.get("order_id")
                 updates["active_order_id"] = order_id
                 updates["active_confirmation_id"] = None
+                updates["active_order_preview"] = None
                 updates["preview_total_inr"] = None
                 updates["preview_cart_hash"] = None
                 updates["awaiting_confirmation"] = False
@@ -181,16 +192,30 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
             succeeded_tools.append(name)
 
         injections_total += inj_count
+        is_internal = bool(res.get("internal")) or res.get("kind") == "internal_retry"
+        trace_kind = str(res.get("kind") or ("tool" if status == "ok" else "guardrail"))
+        if inj_count > 0 and not is_internal:
+            trace_kind = "guardrail"
+        elif (
+            status == "ok"
+            and payload is not None
+            and name == "preview_order"
+            and bool(payload.get("requires_high_value_reconfirm"))
+        ):
+            trace_kind = "guardrail"
         trace = {
             "name": name,
             "args": args,
             "status": status,
+            "kind": trace_kind,
+            "internal": is_internal,
             "latency_ms": latency_ms,
             "injections_sanitized": inj_count,
             "error": error_text,
         }
         traces.append(trace)
-        if sse_emit is not None:
+        # Do not leak internal agent self-correction retries into the user-facing SSE stream.
+        if sse_emit is not None and not is_internal:
             sse_emit(
                 "tool_end",
                 {
@@ -198,6 +223,8 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                     "args": args,
                     "latency_ms": latency_ms,
                     "status": status,
+                    "kind": trace_kind,
+                    "internal": False,
                     "injections_sanitized": inj_count,
                     "error": error_text,
                 },

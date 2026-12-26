@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, Wrench } from "lucide-react";
+import { ChevronDown, ChevronRight, ShieldCheck, Wrench } from "lucide-react";
 import { useState } from "react";
 import type { ToolCallTrace, UsageMeta } from "../../types/api";
 
@@ -7,40 +7,82 @@ interface Props {
   usage?: UsageMeta | null;
 }
 
-/** Single collapsed MCP telemetry pill + expandable JetBrains Mono drawer. */
+function formatArgsSummary(args: Record<string, unknown>): string {
+  const entries = Object.entries(args || {}).filter(
+    ([, val]) => val !== null && val !== undefined && val !== "",
+  );
+  if (entries.length === 0) return "";
+  return entries
+    .map(([k, v]) => {
+      if (typeof v === "string") return `${k}: "${v.length > 32 ? `${v.slice(0, 32)}…` : v}"`;
+      if (typeof v === "boolean" || typeof v === "number") return `${k}: ${String(v)}`;
+      return `${k}: ${JSON.stringify(v)}`;
+    })
+    .join(" · ");
+}
+
+function formatCleanStatusNote(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = JSON.parse(trimmed) as {
+      error?: string | { message?: string; code?: string };
+      message?: string;
+    };
+    if (typeof parsed.error === "string") return parsed.error;
+    if (parsed.error && typeof parsed.error === "object" && parsed.error.message) {
+      return parsed.error.message;
+    }
+    if (parsed.message) return parsed.message;
+  } catch {
+    // Plain text message already
+  }
+  return trimmed;
+}
+
+function isRealGuardrail(trace: ToolCallTrace): boolean {
+  if (trace.internal || trace.kind === "internal_retry") return false;
+  if (trace.kind === "guardrail") return true;
+  if ((trace.injections_sanitized ?? 0) > 0) return true;
+  return trace.status === "blocked";
+}
+
+/** Single collapsed MCP telemetry pill + clean human-friendly expandable trace drawer. */
 export default function ToolTraceCard({ traces, usage }: Props) {
   const [open, setOpen] = useState(false);
 
-  if (traces.length === 0) return null;
+  const visibleTraces = traces.filter((t) => !t.internal && t.kind !== "internal_retry");
+  if (visibleTraces.length === 0) return null;
 
-  const totalMs = traces.reduce((acc, t) => acc + (t.latency_ms || 0), 0);
-  const sanitizedCount = traces.reduce((acc, t) => acc + (t.injections_sanitized ?? 0), 0);
-  const hasBlocked = traces.some((t) => t.status === "blocked" || t.status === "error");
+  const totalMs = visibleTraces.reduce((acc, t) => acc + (t.latency_ms || 0), 0);
+  const sanitizedCount = visibleTraces.reduce((acc, t) => acc + (t.injections_sanitized ?? 0), 0);
+  const hasGuardrail = visibleTraces.some(isRealGuardrail);
 
   return (
     <div className="mb-2 max-w-full">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[36px] max-w-full rounded-full bg-[#F2EFE9]/85 hover:bg-[#F2EFE9] border border-[#E6E1D6] px-3 py-1.5 text-xs text-[#57534E] transition cursor-pointer flex-wrap"
+        className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[34px] max-w-full rounded-full bg-[#F2EFE9]/85 hover:bg-[#F2EFE9] border border-[#E6E1D6] px-3 py-1 text-xs text-[#57534E] transition cursor-pointer flex-wrap"
       >
         <Wrench className="w-3 h-3 text-[#A8A29E] shrink-0" />
         <span className="font-medium num-tabular">
-          {traces.length} MCP {traces.length === 1 ? "tool" : "tools"} · {totalMs}ms
+          {visibleTraces.length} MCP {visibleTraces.length === 1 ? "tool" : "tools"} · {totalMs}ms
         </span>
 
-        {sanitizedCount > 0 && (
+        {sanitizedCount > 0 ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F7A4C] bg-[#ECF7F0] px-2 py-0.5 rounded-full">
             <ShieldCheck className="w-3 h-3" />
             {sanitizedCount} {sanitizedCount === 1 ? "injection" : "injections"} sanitized
           </span>
-        )}
-
-        {hasBlocked && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#C83232] bg-[#FEF2F2] px-2 py-0.5 rounded-full">
-            <AlertTriangle className="w-3 h-3" />
-            Guardrail enforced
-          </span>
+        ) : (
+          hasGuardrail && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9A3412] bg-[#FFF7ED] border border-[#FDBA74]/40 px-2 py-0.5 rounded-full">
+              <ShieldCheck className="w-3 h-3" />
+              Guardrail enforced
+            </span>
+          )
         )}
 
         {open ? (
@@ -53,36 +95,37 @@ export default function ToolTraceCard({ traces, usage }: Props) {
       {open && (
         <div className="mt-2 rounded-2xl bg-white border border-[#E6E1D6] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden">
           <ul className="divide-y divide-[#F2EFE9]">
-            {traces.map((trace, idx) => {
-              const blocked = trace.status === "blocked" || trace.status === "error";
+            {visibleTraces.map((trace, idx) => {
+              const guardrail = isRealGuardrail(trace);
+              const argsSummary = formatArgsSummary(trace.args);
+              const note = formatCleanStatusNote(trace.error);
               return (
-                <li key={`${trace.name}-${idx}`} className="p-3.5 space-y-1.5 text-[11px]">
+                <li key={`${trace.name}-${idx}`} className="px-3.5 py-2.5 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`font-mono-tech font-medium ${
-                        blocked ? "text-[#C83232]" : "text-[#1C1917]"
-                      }`}
-                    >
-                      {trace.name}
-                    </span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {blocked && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#FEF2F2] text-[#C83232] font-medium text-[10px]">
-                          {trace.status}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono-tech font-medium text-[#1C1917] truncate">
+                        {trace.name}
+                      </span>
+                      {guardrail && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#FFF7ED] text-[#9A3412] border border-[#FDBA74]/40 font-medium text-[10px] shrink-0">
+                          <ShieldCheck className="w-2.5 h-2.5" />
+                          {trace.injections_sanitized ? "sanitized" : "guardrail"}
                         </span>
                       )}
-                      <span className="font-mono-tech text-[#A8A29E] num-tabular">
-                        {trace.latency_ms}ms
-                      </span>
                     </div>
+                    <span className="font-mono-tech text-[11px] text-[#A8A29E] num-tabular shrink-0">
+                      {trace.latency_ms}ms
+                    </span>
                   </div>
-                  <pre className="font-mono-tech text-[11px] text-[#57534E] bg-[#FAF8F4] border border-[#F2EFE9] rounded-lg px-2.5 py-2 overflow-x-auto max-w-full leading-relaxed">
-                    {JSON.stringify(trace.args, null, 2)}
-                  </pre>
-                  {trace.error && (
-                    <div className="text-[11px] text-[#C83232] bg-[#FEF2F2] border border-[#C83232]/20 rounded-lg px-2.5 py-1.5 break-words">
-                      {trace.error}
-                    </div>
+                  {argsSummary && (
+                    <p className="text-[11px] text-[#57534E] truncate" title={argsSummary}>
+                      {argsSummary}
+                    </p>
+                  )}
+                  {note && (
+                    <p className="text-[11px] text-[#9A3412] bg-[#FFF7ED] border border-[#FDBA74]/30 rounded-lg px-2.5 py-1.5 break-words leading-snug">
+                      {note}
+                    </p>
                   )}
                 </li>
               );

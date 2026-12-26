@@ -1,10 +1,21 @@
 import { AlertTriangle, CheckCircle2, Clock, MapPin } from "lucide-react";
+import { useState } from "react";
+import {
+  CITY_PRESET_ADDRESSES,
+  CUSTOM_ADDRESS_OPTION,
+  isAddressMatchingCity,
+  normalizeServiceableCity,
+  type ServiceableCity,
+} from "../../lib/locations";
 import type { OrderPreviewOut, PreviewCardStatus } from "../../types/api";
 import DietDot from "../common/DietDot";
 
 interface Props {
   preview: OrderPreviewOut;
   status?: PreviewCardStatus;
+  userCity?: string;
+  savedAddress?: string;
+  onSaveAddress?: (city: ServiceableCity, nextAddress: string) => Promise<void>;
   onConfirm: () => void;
   onEditAddress?: () => void;
   disabled?: boolean;
@@ -13,13 +24,52 @@ interface Props {
 export default function OrderPreviewCard({
   preview,
   status = "active",
+  userCity,
+  savedAddress,
+  onSaveAddress,
   onConfirm,
   onEditAddress,
   disabled,
 }: Props) {
   const hasGroupItems = preview.items.some((i) => Boolean(i.added_by_name));
   const isHighValue = Boolean(preview.requires_high_value_reconfirm);
-  const isLocked = status !== "active" || Boolean(disabled);
+  const canonicalCity = userCity ? normalizeServiceableCity(userCity) : null;
+  const effectiveAddress = (savedAddress?.trim() || preview.delivery_address?.trim() || "");
+  const addressMismatch = Boolean(
+    status === "active" &&
+      canonicalCity &&
+      (!effectiveAddress || !isAddressMatchingCity(effectiveAddress, canonicalCity)),
+  );
+  const presets = canonicalCity ? CITY_PRESET_ADDRESSES[canonicalCity] : [];
+  const [selectedPreset, setSelectedPreset] = useState<string>("");
+  const [customAddress, setCustomAddress] = useState("");
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const isLocked = status !== "active" || Boolean(disabled) || addressMismatch;
+
+  async function handleSaveInlineAddress() {
+    if (!canonicalCity || !onSaveAddress) return;
+    const candidate = (selectedPreset === CUSTOM_ADDRESS_OPTION ? customAddress : selectedPreset).trim();
+    if (!candidate) {
+      setAddressError(`Select or enter a ${canonicalCity} delivery address.`);
+      return;
+    }
+    if (!isAddressMatchingCity(candidate, canonicalCity)) {
+      setAddressError(`Please include "${canonicalCity}" in your delivery address.`);
+      return;
+    }
+    setSavingAddress(true);
+    setAddressError(null);
+    try {
+      await onSaveAddress(canonicalCity, candidate);
+      setSelectedPreset("");
+      setCustomAddress("");
+    } catch (err) {
+      setAddressError(err instanceof Error ? err.message : "Could not save address.");
+    } finally {
+      setSavingAddress(false);
+    }
+  }
 
   return (
     <div className="mt-3 w-full max-w-[460px] rounded-2xl bg-white border border-[#E6E1D6] shadow-[0_2px_12px_rgba(28,25,23,0.05)] p-5 space-y-4">
@@ -87,22 +137,89 @@ export default function OrderPreviewCard({
         </div>
       </div>
 
-      {preview.delivery_address && (
-        <div className="flex items-start justify-between gap-2 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] px-3 py-2 text-xs text-[#57534E]">
-          <div className="flex items-start gap-2 min-w-0">
-            <MapPin className="w-3.5 h-3.5 text-[#A8A29E] shrink-0 mt-0.5" />
-            <span className="break-words leading-snug">{preview.delivery_address}</span>
+      {addressMismatch && canonicalCity ? (
+        <div className="rounded-xl bg-[#FFF7ED] border border-[#FDBA74]/50 p-3 space-y-2.5 text-xs">
+          <div className="flex items-start gap-2 text-[#9A3412] leading-snug">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Your saved address isn&apos;t in <strong>{canonicalCity}</strong> — pick a{" "}
+              {canonicalCity} delivery location to confirm.
+            </span>
           </div>
-          {onEditAddress && status === "active" && (
-            <button
-              type="button"
-              onClick={onEditAddress}
-              className="text-[#D94E2A] hover:underline font-medium shrink-0 cursor-pointer"
-            >
-              Edit
-            </button>
+          {onSaveAddress ? (
+            <div className="space-y-2">
+              <select
+                value={selectedPreset}
+                onChange={(e) => {
+                  setSelectedPreset(e.target.value);
+                  setAddressError(null);
+                }}
+                className="w-full min-h-[38px] rounded-lg border border-[#E6E1D6] bg-white px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D94E2A]/60"
+              >
+                <option value="" disabled>
+                  Choose a {canonicalCity} location...
+                </option>
+                {presets.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+                <option value={CUSTOM_ADDRESS_OPTION}>Custom {canonicalCity} address...</option>
+              </select>
+              {selectedPreset === CUSTOM_ADDRESS_OPTION && (
+                <input
+                  type="text"
+                  value={customAddress}
+                  onChange={(e) => {
+                    setCustomAddress(e.target.value);
+                    setAddressError(null);
+                  }}
+                  placeholder={`House no., area, ${canonicalCity}, PIN code`}
+                  className="w-full min-h-[38px] rounded-lg border border-[#E6E1D6] bg-white px-2.5 py-1.5 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#D94E2A]/60"
+                />
+              )}
+              {addressError && (
+                <p className="text-[11px] text-[#C83232]">{addressError}</p>
+              )}
+              <button
+                type="button"
+                disabled={savingAddress || !selectedPreset}
+                onClick={() => void handleSaveInlineAddress()}
+                className="inline-flex items-center justify-center min-h-[34px] px-3 rounded-lg bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-45 text-white text-xs font-semibold cursor-pointer transition"
+              >
+                {savingAddress ? "Saving..." : `Save ${canonicalCity} Address`}
+              </button>
+            </div>
+          ) : (
+            onEditAddress && (
+              <button
+                type="button"
+                onClick={onEditAddress}
+                className="text-[#D94E2A] hover:underline font-semibold cursor-pointer"
+              >
+                Update delivery address
+              </button>
+            )
           )}
         </div>
+      ) : (
+        effectiveAddress && (
+          <div className="flex items-start justify-between gap-2 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] px-3 py-2 text-xs text-[#57534E]">
+            <div className="flex items-start gap-2 min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-[#A8A29E] shrink-0 mt-0.5" />
+              <span className="break-words leading-snug">{effectiveAddress}</span>
+            </div>
+            {onEditAddress && status === "active" && (
+              <button
+                type="button"
+                onClick={onEditAddress}
+                className="text-[#D94E2A] hover:underline font-medium shrink-0 cursor-pointer"
+              >
+                Edit
+              </button>
+            )}
+          </div>
+        )
       )}
 
       {(isHighValue || preview.warning) && (

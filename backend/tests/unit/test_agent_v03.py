@@ -141,13 +141,18 @@ async def test_confirmation_gate_blocks_and_approves() -> None:
 
 
 def test_route_after_reason_respects_max_steps_6() -> None:
-    assert MAX_TOOL_STEPS == 6
+    from app.agent.nodes.routing import MAX_TOOL_ROUNDS
+
+    assert MAX_TOOL_STEPS == 12
+    assert MAX_TOOL_ROUNDS == 6
     ai_search = AIMessage(
         content="",
         tool_calls=[{"name": "search_restaurants", "args": {}, "id": "c1"}],
     )
-    assert route_after_reason({"messages": [ai_search], "turn_tool_steps": 5}) == "mcp_tool_executor"
-    assert route_after_reason({"messages": [ai_search], "turn_tool_steps": 6}) == "end"
+    assert route_after_reason({"messages": [ai_search], "turn_tool_steps": 11}) == "mcp_tool_executor"
+    assert route_after_reason({"messages": [ai_search], "turn_tool_steps": 12}) == "end"
+    assert route_after_reason({"messages": [ai_search], "tool_rounds": 6}) == "end"
+    assert route_after_reason({"messages": [ai_search], "force_final_text": True}) == "end"
 
 
 @pytest.mark.asyncio

@@ -19,6 +19,18 @@ from app.schemas.order import HIGH_VALUE_THRESHOLD_INR
 from app.services.eta_service import delivery_fee_inr, haversine_km, travel_minutes
 
 
+def format_budget_status(total_inr: int, budget_inr: int) -> str:
+    if total_inr <= budget_inr:
+        return (
+            f"WITHIN_BUDGET: Total ₹{total_inr} is under your ₹{budget_inr} budget "
+            "(do NOT warn that it exceeds budget)."
+        )
+    return (
+        f"OVER_BUDGET: Total ₹{total_inr} exceeds your ₹{budget_inr} budget "
+        f"by ₹{total_inr - budget_inr}."
+    )
+
+
 def format_high_value_cart_warning(total_inr: int) -> str:
     return (
         f"Total ₹{total_inr} exceeds the ₹2,000 high-value threshold; "
@@ -77,6 +89,7 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
             cart_id=str(rows[0]["cart_id"]) if rows and rows[0].get("cart_id") else None,
             user_budget_inr=user.default_budget,
             over_budget=False,
+            budget_status=format_budget_status(0, user.default_budget),
         )
 
     header = item_rows[0]
@@ -132,6 +145,7 @@ def _build_cart_out(user: UserContext, rows: list[dict[str, Any]]) -> CartOut:
         total_inr=total,
         user_budget_inr=user.default_budget,
         over_budget=total > user.default_budget,
+        budget_status=format_budget_status(total, user.default_budget),
         requires_high_value_reconfirm=requires_hv,
         high_value_warning=hv_warning,
         eta_mins=eta,
@@ -163,6 +177,7 @@ class CartService:
                 is_empty=True,
                 user_budget_inr=user.default_budget,
                 over_budget=False,
+                budget_status=format_budget_status(0, user.default_budget),
             )
         return _build_cart_out(user, rows)
 

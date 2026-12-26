@@ -19,6 +19,8 @@ class GenieState(TypedDict, total=False):
     last_shown_dishes: list[dict[str, Any]]
     known_safe_dishes: dict[str, list[str]]
     active_confirmation_id: str | None
+    active_order_preview: dict[str, Any] | None
+    last_completed_order_summary: str | None
     preview_total_inr: int | None
     preview_cart_hash: str | None
     awaiting_confirmation: bool
@@ -34,9 +36,13 @@ class GenieState(TypedDict, total=False):
     weather_time_context: dict[str, Any] | None
     active_group_session: dict[str, Any] | None
     turn_tool_steps: int
+    tool_rounds: int
+    turn_tool_call_counts: dict[str, int]
     turn_tool_traces: list[dict[str, Any]]
     turn_succeeded_tools: list[str]
     cart_guard_retried: bool
+    guard_retries: int
+    force_final_text: bool
     turn_usage: dict[str, Any]
     turn_injections_sanitized: int
     turn_restaurant_conflict: bool

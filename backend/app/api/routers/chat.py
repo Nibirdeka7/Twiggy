@@ -13,6 +13,8 @@ from app.api.deps import (
     get_bearer_token,
     get_cart_service,
     get_chat_repo,
+    get_confirmation_repo,
+    get_confirmation_service,
     get_current_user,
     get_group_repo,
     get_order_service,
@@ -21,11 +23,13 @@ from app.api.deps import (
 )
 from app.core.memory import trim_and_log_memory
 from app.repositories.chat_repo import ChatRepository
+from app.repositories.confirmation_repo import ConfirmationRepository
 from app.repositories.group_repo import GroupRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.chat import ChatRequest, ConversationOut, MessageOut
 from app.services.cart_service import CartService
+from app.services.confirmation_service import ConfirmationService
 from app.services.order_service import OrderService
 from app.services.weather_service import WeatherService
 
@@ -44,6 +48,8 @@ async def chat_stream(
     chat_repo: ChatRepository = Depends(get_chat_repo),
     cart_service: CartService = Depends(get_cart_service),
     order_service: OrderService = Depends(get_order_service),
+    confirmation_repo: ConfirmationRepository = Depends(get_confirmation_repo),
+    confirmation_service: ConfirmationService = Depends(get_confirmation_service),
     restaurant_repo: RestaurantRepository = Depends(get_restaurant_repo),
     weather_service: WeatherService = Depends(get_weather_service),
     group_repo: GroupRepository = Depends(get_group_repo),
@@ -65,6 +71,8 @@ async def chat_stream(
                 chat_repo=chat_repo,
                 cart_service=cart_service,
                 order_service=order_service,
+                confirmation_repo=confirmation_repo,
+                confirmation_service=confirmation_service,
                 restaurant_repo=restaurant_repo,
                 weather_service=weather_service,
                 group_repo=group_repo,

@@ -29,6 +29,7 @@ import ProfileModal from "../components/modals/ProfileModal";
 import LiveOrderTracker from "../components/sidebar/LiveOrderTracker";
 import PastOrdersCard from "../components/sidebar/PastOrdersCard";
 import { useVoiceInput } from "../hooks/useVoiceInput";
+import type { ServiceableCity } from "../lib/locations";
 import type {
   CartOut,
   ChatMessage,
@@ -80,6 +81,7 @@ function stripThinkingTags(text: string): string {
   return text
     .replace(/<thinking>[\s\S]*?<\/thinking>/gi, "")
     .replace(/<thinking>[\s\S]*$/gi, "")
+    .replace(/<\/?response\s*>/gi, "")
     .trimStart();
 }
 
@@ -458,6 +460,15 @@ export default function AppPage() {
     }
   }
 
+  async function handleSaveAddress(nextCity: ServiceableCity, nextAddress: string) {
+    const updated = await api.patchProfile({
+      city: nextCity,
+      address: nextAddress.trim(),
+    });
+    setUser(updated);
+    showToast("info", `Delivery address updated to ${nextCity}.`);
+  }
+
   function handleConfirmPreview(confirmationId: string) {
     if (sending || sendingRef.current) return;
     const status = previewStatuses[confirmationId] ?? "active";
@@ -525,10 +536,17 @@ export default function AppPage() {
             );
           } else if (evt.event === "tool_end") {
             const toolName = String(data.tool || "tool");
+            const traceKind =
+              data.kind === "guardrail" || data.kind === "internal_retry" || data.kind === "tool"
+                ? data.kind
+                : undefined;
+            const isInternal = Boolean(data.internal) || traceKind === "internal_retry";
             const trace: ToolCallTrace = {
               name: toolName,
               args: (data.args as Record<string, unknown>) || {},
               status: String(data.status || "ok"),
+              kind: traceKind,
+              internal: isInternal,
               latency_ms: Number(data.latency_ms || 0),
               injections_sanitized: Number(data.injections_sanitized || 0),
               error: typeof data.error === "string" ? data.error : null,
@@ -542,7 +560,7 @@ export default function AppPage() {
                 return {
                   ...m,
                   active_tools: nextActive,
-                  tool_calls: [...(m.tool_calls || []), trace],
+                  tool_calls: isInternal ? (m.tool_calls || []) : [...(m.tool_calls || []), trace],
                 };
               }),
             );
@@ -1018,6 +1036,9 @@ export default function AppPage() {
                         <OrderPreviewCard
                           preview={msg.preview}
                           status={previewStatuses[msg.preview.confirmation_id] ?? "active"}
+                          userCity={user?.city}
+                          savedAddress={user?.address}
+                          onSaveAddress={handleSaveAddress}
                           disabled={sending}
                           onConfirm={() => handleConfirmPreview(msg.preview!.confirmation_id)}
                           onEditAddress={() => setProfileModalOpen(true)}

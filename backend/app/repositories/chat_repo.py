@@ -167,9 +167,9 @@ class ChatRepository:
 
                 await cur.execute(
                     """
-                    SELECT role, content
+                    SELECT role, content, tool_traces
                     FROM (
-                        SELECT id, role, content, created_at
+                        SELECT id, role, content, tool_traces, created_at
                         FROM messages
                         WHERE conversation_id = %s
                         ORDER BY created_at DESC, id DESC

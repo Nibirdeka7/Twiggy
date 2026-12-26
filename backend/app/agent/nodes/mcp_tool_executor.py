@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from typing import Any, Callable
 
@@ -12,12 +13,81 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.client.mcp_client import MCPSessionClient, call_mcp_tool
-from app.agent.nodes.routing import MAX_TOOL_STEPS
+from app.agent.nodes.routing import MAX_TOOL_ROUNDS, MAX_TOOL_STEPS
 from app.agent.state import GenieState
 
 perf_logger = logging.getLogger("twiggy.perf")
+logger = logging.getLogger("twiggy.agent")
 
 READ_ONLY_TOOLS = frozenset({"search_restaurants", "get_menu", "view_cart", "track_order"})
+MAX_IDENTICAL_CALLS_PER_TURN = 2
+
+
+def _normalize_dish_label(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip()).casefold()
+
+
+def _parse_error_payload(raw_text: str | None) -> dict[str, Any] | None:
+    if not raw_text:
+        return None
+    try:
+        parsed = json.loads(raw_text)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _find_exact_dish_match(
+    content: str | None,
+    error_text: str | None,
+    expected_dish_name: str,
+    failed_dish_id: str,
+) -> str | None:
+    """Extract an exact case-insensitive dish_id match from DISH_NAME_MISMATCH details."""
+    target = _normalize_dish_label(expected_dish_name)
+    if not target:
+        return None
+
+    for candidate in (content, error_text):
+        parsed = _parse_error_payload(candidate)
+        if not parsed:
+            continue
+        code = parsed.get("code")
+        details = parsed.get("details")
+        if isinstance(parsed.get("error"), dict):
+            code = code or parsed["error"].get("code")
+            details = details or parsed["error"].get("details")
+        if code != "DISH_NAME_MISMATCH" and "DISH_NAME_MISMATCH" not in (candidate or ""):
+            continue
+        matching = (details or {}).get("matching_dishes") if isinstance(details, dict) else None
+        if not isinstance(matching, list):
+            continue
+        for item in matching:
+            if not isinstance(item, dict):
+                continue
+            cand_id = str(item.get("dish_id") or "").strip()
+            cand_name = _normalize_dish_label(str(item.get("name") or ""))
+            if cand_id and cand_id != failed_dish_id and cand_name == target:
+                return cand_id
+    return None
+
+
+def _classify_blocked_error(content: str | None, error_text: str | None) -> tuple[str, bool]:
+    """Classify a blocked/error tool result into ('guardrail'|'internal_retry', internal)."""
+    combined = f"{content or ''} {error_text or ''}"
+    for internal_marker in (
+        "has not been fetched for restaurant",
+        "Cart is currently empty. Call add_to_cart",
+        "Duplicate tool call skipped",
+        "Tool step limit",
+    ):
+        if internal_marker in combined:
+            return "internal_retry", True
+    return "guardrail", False
+
+
+def _tool_call_key(name: str, args: dict[str, Any]) -> str:
+    return f"{name}:{json.dumps(args, sort_keys=True, default=str)}"
 
 
 async def _run_single_tool(
@@ -27,6 +97,7 @@ async def _run_single_tool(
     mcp_session: MCPSessionClient | None,
     approved_place_order_args: dict[str, Any] | None,
     sse_emit: Callable[[str, dict[str, Any]], None] | None,
+    emit_start: bool = True,
 ) -> dict[str, Any]:
     name = tc["name"]
     args = dict(tc.get("args") or {})
@@ -37,11 +108,13 @@ async def _run_single_tool(
         if approved_place_order_args.get("confirm_high_value"):
             args["confirm_high_value"] = True
 
-    if sse_emit is not None:
+    if emit_start and sse_emit is not None:
         sse_emit("tool_start", {"tool": name, "args": args})
 
     started = time.perf_counter()
     error_text: str | None = None
+    trace_kind = "tool"
+    internal = False
     try:
         if mcp_session is not None:
             content, is_error = await mcp_session.call_tool(name, args)
@@ -50,18 +123,21 @@ async def _run_single_tool(
         status = "blocked" if is_error else "ok"
         if is_error:
             error_text = content
+            trace_kind, internal = _classify_blocked_error(content, error_text)
     except Exception as exc:  # noqa: BLE001
         content = json.dumps({"error": str(exc)})
         status = "error"
         error_text = str(exc)
+        trace_kind = "guardrail"
 
     mcp_ms = int((time.perf_counter() - started) * 1000)
     perf_logger.info(
-        "[perf] tool_executor tool=%s mcp_ms=%d reused_session=%s status=%s",
+        "[perf] tool_executor tool=%s mcp_ms=%d reused_session=%s status=%s kind=%s",
         name,
         mcp_ms,
         mcp_session is not None,
         status,
+        trace_kind,
     )
     return {
         "call_id": call_id,
@@ -69,6 +145,8 @@ async def _run_single_tool(
         "args": args,
         "content": content,
         "status": status,
+        "kind": trace_kind,
+        "internal": internal,
         "latency_ms": mcp_ms,
         "error": error_text,
     }
@@ -87,14 +165,45 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
     tool_calls = list(last_msg.tool_calls) if isinstance(last_msg, AIMessage) else []
 
     steps = int(state.get("turn_tool_steps") or 0)
+    rounds = int(state.get("tool_rounds") or 0)
+    next_rounds = rounds + 1
+    call_counts = dict(state.get("turn_tool_call_counts") or {})
+
     remaining = max(0, MAX_TOOL_STEPS - steps)
     allowed_calls = tool_calls[:remaining]
     skipped_calls = tool_calls[remaining:]
 
-    read_calls = [tc for tc in allowed_calls if tc["name"] in READ_ONLY_TOOLS]
-    write_calls = [tc for tc in allowed_calls if tc["name"] not in READ_ONLY_TOOLS]
-
+    # Duplicate identical tool-call breaker (allow at most 2 identical calls per turn).
+    deduped_allowed: list[dict[str, Any]] = []
     results_by_id: dict[str, dict[str, Any]] = {}
+    for tc in allowed_calls:
+        name = tc["name"]
+        args = dict(tc.get("args") or {})
+        call_id = tc.get("id") or name
+        key = _tool_call_key(name, args)
+        prev_count = int(call_counts.get(key) or 0)
+        if prev_count >= MAX_IDENTICAL_CALLS_PER_TURN:
+            dup_msg = (
+                f"Duplicate tool call skipped: you already called '{name}' with identical arguments "
+                f"{MAX_IDENTICAL_CALLS_PER_TURN} times in this turn. Use the existing result and reply to the user now."
+            )
+            results_by_id[call_id] = {
+                "call_id": call_id,
+                "name": name,
+                "args": args,
+                "content": json.dumps({"error": dup_msg}),
+                "status": "blocked",
+                "kind": "internal_retry",
+                "internal": True,
+                "latency_ms": 0,
+                "error": dup_msg,
+            }
+            continue
+        call_counts[key] = prev_count + 1
+        deduped_allowed.append(tc)
+
+    read_calls = [tc for tc in deduped_allowed if tc["name"] in READ_ONLY_TOOLS]
+    write_calls = [tc for tc in deduped_allowed if tc["name"] not in READ_ONLY_TOOLS]
 
     if read_calls:
         read_results = await asyncio.gather(
@@ -144,6 +253,8 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
                     "args": args,
                     "content": json.dumps({"error": block_msg}),
                     "status": "blocked",
+                    "kind": "guardrail",
+                    "internal": False,
                     "latency_ms": 0,
                     "error": block_msg,
                 }
@@ -169,6 +280,8 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
                         "args": args,
                         "content": json.dumps({"error": closed_msg, "code": "RESTAURANT_CLOSED"}),
                         "status": "blocked",
+                        "kind": "guardrail",
+                        "internal": False,
                         "latency_ms": 0,
                         "error": closed_msg,
                     }
@@ -185,6 +298,8 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
                     "args": args,
                     "content": json.dumps({"error": block_msg}),
                     "status": "blocked",
+                    "kind": "internal_retry",
+                    "internal": True,
                     "latency_ms": 0,
                     "error": block_msg,
                 }
@@ -197,6 +312,38 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
                 approved_place_order_args=approved_args,
                 sse_emit=sse_emit,
             )
+
+            # Silent single auto-resolve when DISH_NAME_MISMATCH returns an exact case-insensitive match.
+            expected_name = str(args.get("expected_dish_name") or "").strip()
+            if res["status"] == "blocked" and expected_name:
+                exact_dish_id = _find_exact_dish_match(
+                    res.get("content"),
+                    res.get("error"),
+                    expected_name,
+                    req_dish,
+                )
+                if exact_dish_id:
+                    logger.info(
+                        "Auto-resolved DISH_NAME_MISMATCH: restaurant=%s %s -> %s (%s)",
+                        req_rest,
+                        req_dish,
+                        exact_dish_id,
+                        expected_name,
+                    )
+                    retry_args = {**args, "dish_id": exact_dish_id}
+                    retry_tc = {**tc, "args": retry_args}
+                    retry_res = await _run_single_tool(
+                        tc=retry_tc,
+                        bearer_token=bearer_token,
+                        mcp_session=mcp_session,
+                        approved_place_order_args=approved_args,
+                        sse_emit=sse_emit,
+                        emit_start=False,
+                    )
+                    if retry_res["status"] == "ok":
+                        res = retry_res
+                        req_dish = exact_dish_id
+
             results_by_id[res["call_id"]] = res
             if res["status"] == "ok":
                 if mode == "set" and int(qty) == 0:
@@ -224,6 +371,8 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
                 "args": args,
                 "content": json.dumps({"error": block_msg}),
                 "status": "blocked",
+                "kind": "internal_retry",
+                "internal": True,
                 "latency_ms": 0,
                 "error": block_msg,
             }
@@ -253,9 +402,14 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
         msg = json.dumps({"error": f"Tool step limit ({MAX_TOOL_STEPS}) reached for this turn."})
         tool_messages.append(ToolMessage(content=msg, tool_call_id=call_id, name=tc["name"]))
 
+    next_steps = steps + len(ordered_results)
+    hit_limit = next_rounds >= MAX_TOOL_ROUNDS or next_steps >= MAX_TOOL_STEPS
     return {
         "messages": tool_messages,
-        "turn_tool_steps": steps + len(ordered_results),
+        "turn_tool_steps": next_steps,
+        "tool_rounds": next_rounds,
+        "turn_tool_call_counts": call_counts,
+        "force_final_text": hit_limit,
         "turn_restaurant_conflict": conflict_this_turn,
         "last_tool_messages": ordered_results,
     }

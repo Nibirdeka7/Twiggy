@@ -2,7 +2,7 @@ import { Check, Shield, X } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { api } from "../../api/client";
 import DeliveryAddressPicker from "../common/DeliveryAddressPicker";
-import { SERVICEABLE_CITIES, type ServiceableCity } from "../../lib/locations";
+import { isAddressMatchingCity, SERVICEABLE_CITIES, type ServiceableCity } from "../../lib/locations";
 import type { DietType, UserContext } from "../../types/api";
 
 const ALLERGENS = ["peanut", "tree_nut", "gluten", "soy", "dairy", "egg", "shellfish"];
@@ -47,6 +47,10 @@ export default function ProfileModal({ user, onClose, onUpdated }: Props) {
     }
     if (!address.trim()) {
       setError("Please select or enter a delivery address.");
+      return;
+    }
+    if (!isAddressMatchingCity(address, city)) {
+      setError(`Your delivery address isn't in ${city}. Select a ${city} location to save.`);
       return;
     }
     setSaving(true);

@@ -72,6 +72,12 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
     if active_group_session is None and callable(fetchers.get("active_group_from_cart")):
         active_group_session = await fetchers["active_group_from_cart"](cart_snapshot)
 
+    db_active_conf: dict[str, Any] | None = None
+    if callable(fetchers.get("active_confirmation")):
+        db_active_conf = await fetchers["active_confirmation"](cart_snapshot)
+    elif isinstance(configurable.get("active_confirmation"), dict):
+        db_active_conf = configurable["active_confirmation"]
+
     known_safe_dishes: dict[str, list[str]] = {
         str(rid): list(ids)
         for rid, ids in (state.get("known_safe_dishes") or {}).items()
@@ -84,6 +90,40 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
             if did and did not in bucket:
                 bucket.append(did)
 
+    cart_explicitly_empty = isinstance(cart_snapshot, dict) and (
+        cart_snapshot.get("is_empty") is True
+        or ("items" in cart_snapshot and len(cart_snapshot.get("items") or []) == 0)
+    )
+    eff_conf_id = state.get("active_confirmation_id")
+    eff_preview_total = state.get("preview_total_inr")
+    eff_preview_hash = state.get("preview_cart_hash")
+    eff_requires_hv = bool(state.get("requires_high_value_reconfirm"))
+    eff_awaiting = bool(state.get("awaiting_confirmation"))
+    active_order_preview: dict[str, Any] | None = None
+
+    if db_active_conf and not cart_explicitly_empty:
+        eff_conf_id = str(db_active_conf.get("id") or db_active_conf.get("confirmation_id") or "")
+        eff_preview_total = int(db_active_conf.get("total_inr") or 0)
+        eff_preview_hash = str(db_active_conf.get("cart_hash") or "") or eff_preview_hash
+        eff_requires_hv = bool(db_active_conf.get("requires_high_value_reconfirm")) or (
+            eff_preview_total > HIGH_VALUE_THRESHOLD_INR
+        )
+        eff_awaiting = bool(eff_conf_id)
+        active_order_preview = {
+            "confirmation_id": eff_conf_id,
+            "total_inr": eff_preview_total,
+            "delivery_address": str(db_active_conf.get("delivery_address") or ""),
+            "requires_high_value_reconfirm": eff_requires_hv,
+            "expires_in_seconds": int(db_active_conf.get("expires_in_seconds") or 0),
+        }
+    elif cart_explicitly_empty:
+        eff_conf_id = None
+        eff_preview_total = None
+        eff_preview_hash = None
+        eff_requires_hv = False
+        eff_awaiting = False
+        active_order_preview = None
+
     updates: dict[str, Any] = {
         "user_id": str(user_profile.get("user_id") or state.get("user_id") or ""),
         "conversation_id": str(configurable.get("thread_id") or state.get("conversation_id") or ""),
@@ -93,10 +133,20 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
         "past_orders_summary": past_orders_summary,
         "weather_time_context": weather_time_context,
         "active_group_session": active_group_session,
+        "active_confirmation_id": eff_conf_id,
+        "active_order_preview": active_order_preview,
+        "preview_total_inr": eff_preview_total,
+        "preview_cart_hash": eff_preview_hash,
+        "requires_high_value_reconfirm": eff_requires_hv,
+        "awaiting_confirmation": eff_awaiting,
         "turn_tool_steps": 0,
+        "tool_rounds": 0,
+        "turn_tool_call_counts": {},
         "turn_tool_traces": [],
         "turn_succeeded_tools": [],
         "cart_guard_retried": False,
+        "guard_retries": 0,
+        "force_final_text": False,
         "turn_usage": {"input_tokens": 0, "output_tokens": 0, "est_cost_usd": 0.0},
         "turn_injections_sanitized": 0,
         "turn_restaurant_conflict": False,
@@ -106,7 +156,7 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
     }
 
     # Evaluate explicit user confirmation only once per human turn.
-    if state.get("awaiting_confirmation") and state.get("active_confirmation_id"):
+    if eff_awaiting and eff_conf_id:
         text = _latest_human_text(state)
         is_neg = bool(_NEGATION_RE.search(text))
         is_aff = bool(_AFFIRMATIVE_RE.search(text)) and not is_neg
@@ -115,6 +165,7 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
             updates.update(
                 {
                     "active_confirmation_id": None,
+                    "active_order_preview": None,
                     "preview_total_inr": None,
                     "preview_cart_hash": None,
                     "awaiting_confirmation": False,
@@ -124,9 +175,7 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
                 }
             )
         elif is_aff:
-            needs_hv = bool(state.get("requires_high_value_reconfirm")) or (
-                int(state.get("preview_total_inr") or 0) > HIGH_VALUE_THRESHOLD_INR
-            )
+            needs_hv = eff_requires_hv or (int(eff_preview_total or 0) > HIGH_VALUE_THRESHOLD_INR)
             updates["user_confirmed_preview"] = True
             if needs_hv:
                 updates["user_confirmed_high_value"] = True

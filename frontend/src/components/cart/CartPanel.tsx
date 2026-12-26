@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Clock, Lock, MapPin, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { isAddressMatchingCity } from "../../lib/locations";
 import type { CartOut, PerPersonSplitOut } from "../../types/api";
 import DietDot from "../common/DietDot";
 
@@ -128,30 +129,44 @@ export default function CartPanel({
           </div>
         )}
 
-        <div className="flex items-start justify-between gap-2 pt-1 text-[11px] text-[#57534E]">
-          <div className="flex items-start gap-1.5 min-w-0">
-            <MapPin className="w-3 h-3 text-[#A8A29E] shrink-0 mt-0.5" />
-            <span className="line-clamp-2 break-words">
-              {city ? (
-                <>
-                  <strong className="font-medium text-[#1C1917]">{city}</strong>
-                  {deliveryAddress?.trim() ? ` · ${deliveryAddress.trim()}` : " · Add address"}
-                </>
-              ) : (
-                deliveryAddress?.trim() || "No delivery address set"
+        {(() => {
+          const trimmedAddr = deliveryAddress?.trim() || "";
+          const addrMismatch = Boolean(city && trimmedAddr && !isAddressMatchingCity(trimmedAddr, city));
+          return (
+            <div className="flex items-start justify-between gap-2 pt-1 text-[11px] text-[#57534E]">
+              <div className="flex items-start gap-1.5 min-w-0">
+                <MapPin
+                  className={`w-3 h-3 shrink-0 mt-0.5 ${
+                    addrMismatch ? "text-[#C2410C]" : "text-[#A8A29E]"
+                  }`}
+                />
+                <span className="line-clamp-2 break-words">
+                  {addrMismatch ? (
+                    <span className="text-[#9A3412] font-medium">
+                      Saved address isn&apos;t in {city} — pick a {city} location
+                    </span>
+                  ) : city ? (
+                    <>
+                      <strong className="font-medium text-[#1C1917]">{city}</strong>
+                      {trimmedAddr ? ` · ${trimmedAddr}` : " · Add address"}
+                    </>
+                  ) : (
+                    trimmedAddr || "No delivery address set"
+                  )}
+                </span>
+              </div>
+              {onEditAddress && (
+                <button
+                  type="button"
+                  onClick={onEditAddress}
+                  className="text-[#D94E2A] hover:underline font-medium shrink-0 cursor-pointer"
+                >
+                  {addrMismatch || trimmedAddr ? "Switch" : "Add"}
+                </button>
               )}
-            </span>
-          </div>
-          {onEditAddress && (
-            <button
-              type="button"
-              onClick={onEditAddress}
-              className="text-[#D94E2A] hover:underline font-medium shrink-0 cursor-pointer"
-            >
-              {deliveryAddress?.trim() ? "Switch" : "Add"}
-            </button>
-          )}
-        </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Scrollable Clean Item Rows */}

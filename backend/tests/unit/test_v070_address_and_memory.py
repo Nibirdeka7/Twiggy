@@ -370,6 +370,7 @@ async def test_cart_mutation_guard_catches_hallucinated_edit_and_caps_retry() ->
 
     assert call_count == 2
     assert final_state["cart_guard_retried"] is True
+    assert final_state["guard_retries"] == 1
     retry_msgs = [
         m.content
         for m in final_state["messages"]
@@ -379,20 +380,20 @@ async def test_cart_mutation_guard_catches_hallucinated_edit_and_caps_retry() ->
     assert "D0001" in retry_msgs[0]
     assert "Mysore Masala Dosa" in retry_msgs[0]
     assert '"quantity": 2' in retry_msgs[0]
+    # Non-placement cart-edit exhaustion never replaces replies with canned errors
     assert final_state["messages"][-1].content == followup_reply
-    # Hallucinated draft reply tokens must not have been emitted; only the retry reply
     emitted_text = "".join(data.get("delta", "") for ev, data in emitted if ev == "token")
     assert hallucinated_reply not in emitted_text
 
-    # 3. Capped at 1 retry per turn (never loops infinitely)
+    # 3. Capped at MAX_GUARD_RETRIES (1) per turn (never loops infinitely)
     state_after_retry = {
         **state_hallucinated,
-        "cart_guard_retried": True,
+        "guard_retries": 1,
     }
     assert should_trigger_cart_mutation_guard(state_after_retry) is False
     assert route_after_reason(state_after_retry) == "end"
 
-    # 4. Does NOT trigger when add_to_cart actually succeeded in the current turn
+    # 4. NEVER triggers when add_to_cart succeeded in the current turn (even without preview_order)
     state_ok = {
         **state_hallucinated,
         "turn_succeeded_tools": ["add_to_cart"],
@@ -442,3 +443,602 @@ def test_ensure_bulk_high_value_note() -> None:
     out, note = ensure_bulk_high_value_note("order 2 dosas", "Added 2 dosas.")
     assert note == ""
     assert out == "Added 2 dosas."
+
+
+@pytest.mark.asyncio
+async def test_dish_name_mismatch_auto_resolves_once_in_agent_wrapper() -> None:
+    import json
+    from unittest.mock import AsyncMock
+
+    from langchain_core.messages import AIMessage
+
+    from app.agent.nodes.mcp_tool_executor import mcp_tool_executor
+
+    mismatch_payload = json.dumps(
+        {
+            "error": {
+                "code": "DISH_NAME_MISMATCH",
+                "message": "Dish ID 'D0820' is 'Kadai Paneer (Combo)', not 'Butter Chicken (Special)'.",
+                "details": {
+                    "restaurant_id": "R020",
+                    "dish_id": "D0820",
+                    "matching_dishes": [
+                        {"dish_id": "D0813", "name": "Butter Chicken (Special)", "price": 320},
+                        {"dish_id": "D0814", "name": "Butter Chicken (Combo)", "price": 390},
+                    ],
+                },
+            }
+        }
+    )
+    success_payload = json.dumps(
+        {
+            "cart": {
+                "is_empty": False,
+                "restaurant_id": "R020",
+                "items": [
+                    {
+                        "dish_id": "D0813",
+                        "dish_name": "Butter Chicken (Special)",
+                        "quantity": 1,
+                        "unit_price_inr": 320,
+                    }
+                ],
+                "total_inr": 355,
+            }
+        }
+    )
+    mock_session = AsyncMock()
+    mock_session.call_tool = AsyncMock(
+        side_effect=[
+            (mismatch_payload, True),
+            (success_payload, False),
+        ]
+    )
+    emitted: list[tuple[str, dict]] = []
+    ai_call = AIMessage(
+        content="",
+        tool_calls=[
+            {
+                "name": "add_to_cart",
+                "args": {
+                    "restaurant_id": "R020",
+                    "dish_id": "D0820",
+                    "expected_dish_name": "butter chicken (special)",
+                    "quantity": 1,
+                },
+                "id": "call_mismatch",
+            }
+        ],
+    )
+    out = await mcp_tool_executor(
+        {
+            "messages": [ai_call],
+            "known_safe_dishes": {"R020": ["D0820", "D0813"]},
+            "cart_snapshot": {"is_empty": True, "items": []},
+            "turn_tool_steps": 0,
+            "tool_rounds": 0,
+        },
+        {
+            "configurable": {
+                "mcp_session": mock_session,
+                "sse_emit": lambda ev, data: emitted.append((ev, data)),
+            }
+        },
+    )
+    assert mock_session.call_tool.await_count == 2
+    assert mock_session.call_tool.await_args_list[1].args == (
+        "add_to_cart",
+        {
+            "restaurant_id": "R020",
+            "dish_id": "D0813",
+            "expected_dish_name": "butter chicken (special)",
+            "quantity": 1,
+        },
+    )
+    recorded = out["last_tool_messages"]
+    assert len(recorded) == 1
+    assert recorded[0]["status"] == "ok"
+    assert recorded[0]["args"]["dish_id"] == "D0813"
+    assert recorded[0]["kind"] == "tool"
+    assert recorded[0]["internal"] is False
+    assert sum(1 for ev, _ in emitted if ev == "tool_start") == 1
+
+
+@pytest.mark.asyncio
+async def test_intermediate_tool_call_narration_suppressed_and_response_tags_stripped() -> None:
+    from unittest.mock import patch
+
+    from langchain_core.messages import AIMessageChunk, HumanMessage
+
+    from app.agent.nodes.agent_reason import agent_reason
+    from app.agent.utils.thinking_filter import strip_thinking_tags
+
+    assert strip_thinking_tags("<response>Hello world</response>") == "Hello world"
+    assert strip_thinking_tags("Clean text with < 20 min ETA") == "Clean text with < 20 min ETA"
+
+    emitted: list[tuple[str, dict]] = []
+
+    class _NarrationWithToolChunk(AIMessageChunk):
+        pass
+
+    class _IntermediateLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        async def astream(self, _msgs):
+            yield _NarrationWithToolChunk(
+                content="Let me fetch the menu for you...",
+                tool_calls=[
+                    {
+                        "name": "get_menu",
+                        "args": {"restaurant_id": "R001"},
+                        "id": "tc1",
+                        "type": "tool_call",
+                    }
+                ],
+            )
+
+    with patch("app.agent.nodes.agent_reason.create_llm", return_value=_IntermediateLLM()):
+        await agent_reason(
+            {
+                "messages": [HumanMessage(content="show menu")],
+                "user_profile": {"city": "Bengaluru"},
+                "cart_snapshot": {"is_empty": True, "items": []},
+            },
+            {
+                "configurable": {
+                    "mcp_tools": [{"name": "get_menu"}],
+                    "sse_emit": lambda ev, data: emitted.append((ev, data)),
+                }
+            },
+        )
+    assert [ev for ev, _ in emitted if ev == "token"] == []
+
+    # Final text-only reply emits stripped content (no <response> tags)
+    emitted_final: list[tuple[str, dict]] = []
+
+    class _FinalLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        async def astream(self, _msgs):
+            yield AIMessageChunk(content="<response>Here is your order summary.</response>")
+
+    with patch("app.agent.nodes.agent_reason.create_llm", return_value=_FinalLLM()):
+        await agent_reason(
+            {
+                "messages": [HumanMessage(content="hi")],
+                "user_profile": {"city": "Bengaluru"},
+                "cart_snapshot": {"is_empty": True, "items": []},
+            },
+            {
+                "configurable": {
+                    "sse_emit": lambda ev, data: emitted_final.append((ev, data)),
+                }
+            },
+        )
+    tokens = [d["delta"] for ev, d in emitted_final if ev == "token"]
+    assert tokens == ["Here is your order summary."]
+
+
+@pytest.mark.asyncio
+async def test_loop_prevention_guard_caps_empty_cart_and_duplicate_breaker() -> None:
+    import json
+    from unittest.mock import patch
+
+    from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
+
+    from app.agent.nodes.cart_mutation_guard import should_trigger_cart_mutation_guard
+    from app.agent.nodes.mcp_tool_executor import mcp_tool_executor
+    from app.agent.nodes.post_tool_sync import post_tool_sync
+
+    # 1. Empty cart + "chicken biryani for two" must NOT trigger cart_mutation_guard
+    assert (
+        should_trigger_cart_mutation_guard(
+            {
+                "messages": [
+                    HumanMessage(content="chicken biryani for two"),
+                    AIMessage(content="Here are biryani restaurants in Bengaluru."),
+                ],
+                "cart_snapshot": {"is_empty": True, "items": []},
+                "turn_succeeded_tools": [],
+                "guard_retries": 0,
+            }
+        )
+        is False
+    )
+
+    # 2. Explicit "I've added..." fake claim triggers narrow guard
+    assert (
+        should_trigger_cart_mutation_guard(
+            {
+                "messages": [
+                    HumanMessage(content="add butter chicken"),
+                    AIMessage(content="I've added Butter Chicken to your cart."),
+                ],
+                "cart_snapshot": {"is_empty": True, "items": []},
+                "turn_succeeded_tools": [],
+                "guard_retries": 0,
+            }
+        )
+        is True
+    )
+
+    # 3. "best one" / "the best restaurant" does NOT trigger false-positive guard loop
+    assert (
+        should_trigger_cart_mutation_guard(
+            {
+                "messages": [
+                    AIMessage(content="Here are top restaurants: Chaat Hub, Spice House."),
+                    HumanMessage(content="best one"),
+                    AIMessage(content="I'll check Chaat Hub for you."),
+                ],
+                "cart_snapshot": {"is_empty": True, "items": []},
+                "turn_succeeded_tools": [],
+                "guard_retries": 0,
+            }
+        )
+        is False
+    )
+
+    # 4. Compiled graph terminates cleanly within guard_retries <= 1 and recursion_limit=14
+    calls = 0
+
+    class _StubbornLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        async def astream(self, _msgs):
+            nonlocal calls
+            calls += 1
+            yield AIMessageChunk(content="I've added Butter Chicken to your cart.")
+
+    with patch("app.agent.nodes.agent_reason.create_llm", return_value=_StubbornLLM()):
+        final_state = await genie_graph.ainvoke(
+            {"messages": [HumanMessage(content="order butter chicken")]},
+            config={
+                "recursion_limit": 14,
+                "configurable": {
+                    "thread_id": "t-stubborn",
+                    "user_profile": {"city": "Bengaluru"},
+                    "cart_snapshot": {"is_empty": True, "items": []},
+                },
+            },
+        )
+    assert calls == 2
+    assert final_state["guard_retries"] == 1
+    assert final_state["cart_guard_retried"] is True
+
+    # 5. Duplicate identical tool-call breaker blocks 3rd identical attempt as internal_retry
+    dup_out = await mcp_tool_executor(
+        {
+            "messages": [
+                AIMessage(
+                    content="",
+                    tool_calls=[
+                        {"name": "search_restaurants", "args": {"query": "dosa"}, "id": "dup3"}
+                    ],
+                )
+            ],
+            "turn_tool_steps": 2,
+            "tool_rounds": 2,
+            "turn_tool_call_counts": {'search_restaurants:{"query": "dosa"}': 2},
+        },
+        {"configurable": {}},
+    )
+    res = dup_out["last_tool_messages"][0]
+    assert res["status"] == "blocked"
+    assert res["kind"] == "internal_retry"
+    assert res["internal"] is True
+    assert "Duplicate tool call skipped" in res["error"]
+
+    # 6. post_tool_sync suppresses SSE tool_end for internal_retry traces
+    emitted_sync: list[tuple[str, dict]] = []
+    await post_tool_sync(
+        {
+            "last_tool_messages": [
+                res,
+                {
+                    "name": "search_restaurants",
+                    "args": {},
+                    "status": "ok",
+                    "kind": "tool",
+                    "internal": False,
+                    "latency_ms": 20,
+                    "content": json.dumps(
+                        {"restaurants": [{"id": "R007", "injection_sanitized": True}]}
+                    ),
+                },
+            ],
+        },
+        {"configurable": {"sse_emit": lambda ev, data: emitted_sync.append((ev, data))}},
+    )
+    tool_ends = [d for ev, d in emitted_sync if ev == "tool_end"]
+    assert len(tool_ends) == 1
+    assert tool_ends[0]["kind"] == "guardrail"
+    assert tool_ends[0]["injections_sanitized"] == 1
+
+
+@pytest.mark.asyncio
+async def test_active_order_preview_yes_confirm_budget_status_and_clean_history() -> None:
+    from unittest.mock import AsyncMock, patch
+
+    from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
+
+    from app.agent.nodes.action_grounding_guard import (
+        FAIL_CLOSED_MESSAGES,
+        evaluate_action_grounding,
+    )
+    from app.agent.nodes.load_context import load_context
+    from app.agent.prompts.builder import build_system_prompt
+    from app.agent.runner import _rows_to_langchain_messages
+    from app.services.cart_service import format_budget_status
+
+    # 1. Plain-English budget_status helper prevents "₹403 exceeds ₹500"
+    under_msg = format_budget_status(403, 500)
+    assert under_msg.startswith("WITHIN_BUDGET:")
+    assert "₹403" in under_msg and "₹500" in under_msg
+    over_msg = format_budget_status(650, 500)
+    assert over_msg.startswith("OVER_BUDGET:")
+    assert "₹150" in over_msg
+
+    # 2. Clean DB history (NO bracketed [Prior turn executed MCP tools: ...] prefixes!)
+    rows = [
+        {"role": "user", "content": "order dal from Tadka Cafe 73"},
+        {
+            "role": "assistant",
+            "content": "Your order has been placed successfully! Order #2c523a from Tadka Cafe 73.",
+        },
+        {"role": "user", "content": "show veg options"},
+        {"role": "assistant", "content": "Here are some veg options."},
+    ]
+    history = _rows_to_langchain_messages(rows, "best one")
+    for m in history:
+        assert "[Prior turn" not in m.content
+        assert "[Completed earlier order" not in m.content
+    assert history[-1].content == "best one"
+
+    # 3. ACTIVE ORDER PREVIEW hydrated from DB -> "Yes, confirm" passes exact confirmation_id to place_order
+    cart_nonempty = {
+        "is_empty": False,
+        "restaurant_id": "R001",
+        "restaurant_name": "Chaat Hub",
+        "items": [{"dish_id": "D0001", "dish_name": "Dosa", "quantity": 1, "unit_price_inr": 383}],
+        "total_inr": 403,
+    }
+    db_conf = {
+        "id": "conf_live_abc123",
+        "cart_hash": "hash_403",
+        "total_inr": 403,
+        "delivery_address": "M-Block, GK1, New Delhi 110048",
+        "requires_high_value_reconfirm": False,
+        "expires_in_seconds": 240,
+    }
+    ctx_out = await load_context(
+        {"messages": [HumanMessage(content="Yes, confirm")]},
+        {
+            "configurable": {
+                "thread_id": "t-confirm",
+                "cart_snapshot": cart_nonempty,
+                "active_confirmation": db_conf,
+            }
+        },
+    )
+    assert ctx_out["active_confirmation_id"] == "conf_live_abc123"
+    assert ctx_out["user_confirmed_preview"] is True
+    assert ctx_out["active_order_preview"]["expires_in_seconds"] == 240
+
+    prompt_txt = build_system_prompt(
+        user_profile={"city": "Delhi", "default_budget": 500},
+        cart_snapshot=cart_nonempty,
+        active_order_preview=ctx_out["active_order_preview"],
+    )
+    assert "ACTIVE ORDER PREVIEW:" in prompt_txt
+    assert "conf_live_abc123" in prompt_txt
+
+    mock_session = AsyncMock()
+    mock_session.call_tool = AsyncMock(
+        return_value=(
+            '{"order_id": "ord_999", "status": "PLACED", "total_inr": 403}',
+            False,
+        )
+    )
+    step = 0
+
+    class _ConfirmLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        async def astream(self, _msgs):
+            nonlocal step
+            step += 1
+            if step == 1:
+                yield AIMessageChunk(
+                    content="",
+                    tool_calls=[
+                        {
+                            "name": "place_order",
+                            "args": {"confirmation_id": "conf_live_abc123"},
+                            "id": "tc_place",
+                            "type": "tool_call",
+                        }
+                    ],
+                )
+            else:
+                yield AIMessageChunk(content="Order confirmed! Order #ord_999 for ₹403.")
+
+    with patch("app.agent.nodes.agent_reason.create_llm", return_value=_ConfirmLLM()):
+        placed_state = await genie_graph.ainvoke(
+            {"messages": [HumanMessage(content="Yes, confirm")]},
+            config={
+                "recursion_limit": 14,
+                "configurable": {
+                    "thread_id": "t-confirm-graph",
+                    "user_profile": {"city": "Delhi", "default_budget": 500},
+                    "cart_snapshot": cart_nonempty,
+                    "active_confirmation": db_conf,
+                    "mcp_session": mock_session,
+                    "mcp_tools": [{"name": "place_order"}],
+                },
+            },
+        )
+    assert mock_session.call_tool.await_count == 1
+    assert mock_session.call_tool.await_args.args == (
+        "place_order",
+        {"confirmation_id": "conf_live_abc123"},
+    )
+    assert "place_order" in placed_state["turn_succeeded_tools"]
+
+    # 4. When add_to_cart succeeds without preview_order, reply is NEVER replaced with canned error
+    rule, _ = evaluate_action_grounding(
+        {
+            "turn_succeeded_tools": ["add_to_cart"],
+            "messages": [
+                HumanMessage(content="add dosa"),
+                AIMessage(content="Added Dosa to your cart! Delivery Fee: ₹20."),
+            ],
+        }
+    )
+    assert rule is None
+
+    # 5. Narrow fake_order_placement guard retries once with exact confirmation_id, then fails closed
+    fp_calls = 0
+
+    class _FakeOrderLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        async def astream(self, _msgs):
+            nonlocal fp_calls
+            fp_calls += 1
+            yield AIMessageChunk(content="Your order has been placed successfully!")
+
+    with patch("app.agent.nodes.agent_reason.create_llm", return_value=_FakeOrderLLM()):
+        st_place = await genie_graph.ainvoke(
+            {"messages": [HumanMessage(content="Yes, confirm")]},
+            config={
+                "recursion_limit": 14,
+                "configurable": {
+                    "thread_id": "t-fake-place",
+                    "user_profile": {"city": "Delhi"},
+                    "cart_snapshot": cart_nonempty,
+                    "active_confirmation": db_conf,
+                },
+            },
+        )
+    assert fp_calls == 2
+    assert st_place["guard_retries"] == 1
+    assert "conf_live_abc123" in st_place["messages"][2].content
+    assert st_place["messages"][-1].content == FAIL_CLOSED_MESSAGES["fake_order_placement"]
+
+    # 6. Fake discovery/menu guard is removed (normal follow-ups pass untouched)
+    rule_disc, _ = evaluate_action_grounding(
+        {
+            "turn_succeeded_tools": [],
+            "messages": [
+                HumanMessage(content="show chinese food"),
+                AIMessage(content="Wok House 12 - Rating: 4.4, Sample Dishes: Fried Rice: ₹184, Manchurian: ₹286"),
+            ],
+        }
+    )
+    assert rule_disc is None
+
+
+@pytest.mark.asyncio
+async def test_post_order_history_slicing_empty_cart_fake_receipt_and_no_conf_ex() -> None:
+    from unittest.mock import patch
+
+    from langchain_core.messages import AIMessageChunk, HumanMessage
+
+    from app.agent.nodes.action_grounding_guard import FAIL_CLOSED_MESSAGES
+    from app.agent.prompts.builder import build_system_prompt
+    from app.agent.prompts.examples import FEW_SHOT_EXAMPLES
+    from app.agent.prompts.policies import AGENT_POLICIES
+    from app.agent.runner import _rows_to_langchain_messages, slice_history_after_completed_order
+
+    # 1. conf_EX1 / conf_EX2 placeholders completely removed + double-fee policy rule present
+    assert "conf_EX1" not in FEW_SHOT_EXAMPLES
+    assert "conf_EX2" not in FEW_SHOT_EXAMPLES
+    assert "NEVER add delivery_fee_inr on top of total_inr" in AGENT_POLICIES
+
+    # 2. Explicit ACTIVE ORDER PREVIEW: none + LAST COMPLETED ORDER line in system prompt
+    empty_prompt = build_system_prompt(
+        user_profile={"city": "Delhi", "default_budget": 500},
+        cart_snapshot={"is_empty": True, "items": []},
+        active_order_preview=None,
+        last_completed_order_summary=(
+            "LAST COMPLETED ORDER: #7505fe from Tadka Cafe 73 (₹851, status: DELIVERED) — "
+            "already completed; treat any new food request as a brand-new order using live MCP tools."
+        ),
+    )
+    assert "ACTIVE ORDER PREVIEW: none. Do NOT call place_order until add_to_cart and preview_order succeed." in empty_prompt
+    assert "LAST COMPLETED ORDER: #7505fe from Tadka Cafe 73" in empty_prompt
+
+    # 3. History slicing drops all messages up to & including the completed order turn
+    rows = [
+        {"role": "user", "content": "show restaurants in Delhi", "tool_traces": []},
+        {"role": "assistant", "content": "Here is Tadka Cafe 73...", "tool_traces": [{"name": "search_restaurants", "status": "ok"}]},
+        {"role": "user", "content": "Yes, confirm", "tool_traces": []},
+        {
+            "role": "assistant",
+            "content": "Order ID: 7505fe from Tadka Cafe 73. Your order has been placed! Total: ₹851.",
+            "tool_traces": [{"name": "place_order", "status": "ok"}],
+        },
+        {"role": "user", "content": "now I want gulab jamun", "tool_traces": []},
+    ]
+    sliced, summary = slice_history_after_completed_order(rows)
+    assert len(sliced) == 1
+    assert sliced[0]["content"] == "now I want gulab jamun"
+    assert summary is not None and "7505fe" in summary and "Tadka Cafe 73" in summary
+
+    clean_msgs = _rows_to_langchain_messages(rows, "now I want gulab jamun")
+    assert len(clean_msgs) == 1
+    assert clean_msgs[0].content == "now I want gulab jamun"
+
+    # Also works via reply text alone (no tool_traces)
+    rows_text_only = [
+        {"role": "user", "content": "order biryani"},
+        {"role": "assistant", "content": "Your order has been placed successfully!"},
+        {"role": "user", "content": "show desserts"},
+    ]
+    sliced_text, _ = slice_history_after_completed_order(rows_text_only)
+    assert len(sliced_text) == 1
+    assert sliced_text[0]["content"] == "show desserts"
+
+    # 4. Empty live cart + 0 tool calls + fake receipt -> triggers guard and fails closed on stubborn retry
+    fake_draft = (
+        "Here is the updated cart: - Gulab Jamun ₹148. "
+        "Delivery Fee: ₹35. Estimated Total: ₹183."
+    )
+    calls = 0
+    emitted: list[str] = []
+
+    class _FakeEmptyCartReceiptLLM:
+        def bind_tools(self, _tools):
+            return self
+
+        async def astream(self, _msgs):
+            nonlocal calls
+            calls += 1
+            yield AIMessageChunk(content=fake_draft)
+
+    with patch("app.agent.nodes.agent_reason.create_llm", return_value=_FakeEmptyCartReceiptLLM()):
+        final_state = await genie_graph.ainvoke(
+            {"messages": [HumanMessage(content="add gulab jamun")]},
+            config={
+                "recursion_limit": 14,
+                "configurable": {
+                    "thread_id": "t-empty-fake-receipt",
+                    "user_profile": {"city": "Delhi"},
+                    "cart_snapshot": {"is_empty": True, "items": []},
+                    "sse_emit": lambda ev, data: (
+                        emitted.append(str(data.get("delta", ""))) if ev == "token" else None
+                    ),
+                },
+            },
+        )
+    assert calls == 2
+    assert final_state["guard_retries"] == 1
+    assert final_state["messages"][-1].content == FAIL_CLOSED_MESSAGES["fake_cart_receipt"]
+    assert "".join(emitted) == FAIL_CLOSED_MESSAGES["fake_cart_receipt"]
+    assert "₹183" not in final_state["messages"][-1].content

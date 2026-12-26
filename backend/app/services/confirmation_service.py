@@ -16,7 +16,7 @@ from app.repositories.group_repo import GroupRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.schemas.order import HIGH_VALUE_THRESHOLD_INR, OrderPreviewOut
-from app.services.cart_service import CartService
+from app.services.cart_service import CartService, format_budget_status
 
 
 def resolve_checkout_item_policy(
@@ -206,6 +206,7 @@ class ConfirmationService:
             eta_mins=cart.eta_mins or 20,
             user_budget_inr=user.default_budget,
             over_budget=cart.over_budget,
+            budget_status=format_budget_status(cart.total_inr, user.default_budget),
             delivery_address=row.get("delivery_address") or effective_address,
             requires_high_value_reconfirm=requires_high_value,
             warning=warning,

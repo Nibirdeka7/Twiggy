@@ -31,6 +31,7 @@ class OrderPreviewOut(BaseModel):
     eta_mins: int
     user_budget_inr: int
     over_budget: bool
+    budget_status: str = ""
     delivery_address: str = ""
     requires_high_value_reconfirm: bool = False
     warning: str | None = None

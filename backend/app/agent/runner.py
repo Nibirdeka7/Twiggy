@@ -14,10 +14,12 @@ from app.agent.client.mcp_client import open_mcp_session
 from app.agent.graph import genie_graph
 from app.agent.utils.thinking_filter import strip_thinking_tags
 from app.repositories.chat_repo import ChatRepository
+from app.repositories.confirmation_repo import ConfirmationRepository
 from app.repositories.group_repo import GroupRepository
 from app.repositories.restaurant_repo import RestaurantRepository
 from app.schemas.auth import UserContext
 from app.services.cart_service import CartService
+from app.services.confirmation_service import ConfirmationService, compute_cart_hash
 from app.services.order_service import OrderService
 from app.services.weather_service import WeatherService
 
@@ -95,6 +97,7 @@ _PERSISTED_STATE_KEYS: tuple[str, ...] = (
     "last_shown_dishes",
     "known_safe_dishes",
     "active_confirmation_id",
+    "active_order_preview",
     "preview_total_inr",
     "preview_cart_hash",
     "awaiting_confirmation",
@@ -124,10 +127,82 @@ def _compact_persisted_state(state: dict[str, Any]) -> dict[str, Any]:
     return compact
 
 
+_COMPLETED_ORDER_REPLY_RE = re.compile(
+    r"(?:order\s+id\s*:|order\s+has\s+been\s+placed)",
+    re.IGNORECASE,
+)
+_HIST_ORDER_ID_RE = re.compile(r"order(?:\s+id)?[:\s#]+([a-f0-9-]{6,})", re.IGNORECASE)
+_HIST_FROM_REST_RE = re.compile(r"\bfrom\s+([A-Z][A-Za-z0-9 &'’-]{2,40}?)(?:[,.\n(]|$)")
+_HIST_PRICE_RE = re.compile(r"₹\s*([0-9][0-9,]*)")
+
+
+def _row_completed_order(row: dict[str, Any]) -> bool:
+    if row.get("role") != "assistant":
+        return False
+    traces = row.get("tool_traces")
+    if isinstance(traces, list):
+        for t in traces:
+            if not isinstance(t, dict):
+                continue
+            if t.get("internal") or t.get("kind") == "internal_retry":
+                continue
+            name = str(t.get("name") or t.get("tool") or "").strip()
+            status = str(t.get("status") or "ok").lower()
+            if name == "place_order" and status == "ok":
+                return True
+    content = str(row.get("content") or "")
+    return bool(_COMPLETED_ORDER_REPLY_RE.search(content))
+
+
+def _format_last_completed_order_summary(
+    row: dict[str, Any],
+    past_orders_summary: list[dict[str, Any]] | None = None,
+) -> str:
+    if past_orders_summary:
+        latest = past_orders_summary[0]
+        oid = str(latest.get("order_id") or "")[:6]
+        rname = str(latest.get("restaurant_name") or "previous restaurant")
+        total = latest.get("total_inr")
+        status = str(latest.get("status") or "PLACED")
+        total_part = f"₹{total}, " if total is not None else ""
+        return (
+            f"LAST COMPLETED ORDER: #{oid} from {rname} ({total_part}status: {status}) — "
+            "already completed; treat any new food request as a brand-new order using live MCP tools."
+        )
+    content = str(row.get("content") or "")
+    oid_m = _HIST_ORDER_ID_RE.search(content)
+    rest_m = _HIST_FROM_REST_RE.search(content)
+    prices = _HIST_PRICE_RE.findall(content)
+    id_part = f"#{oid_m.group(1)[:6]}" if oid_m else "previous order"
+    rest_part = f" from {rest_m.group(1).strip()}" if rest_m else ""
+    price_part = f" (₹{prices[-1]})" if prices else ""
+    return (
+        f"LAST COMPLETED ORDER: {id_part}{rest_part}{price_part} — "
+        "already completed; treat any new food request as a brand-new order using live MCP tools."
+    )
+
+
+def slice_history_after_completed_order(
+    rows: list[dict[str, Any]],
+    past_orders_summary: list[dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Drop all chat messages up to and including the most recent completed order turn."""
+    last_order_idx = -1
+    for idx in range(len(rows) - 1, -1, -1):
+        if _row_completed_order(rows[idx]):
+            last_order_idx = idx
+            break
+    if last_order_idx == -1:
+        return rows, None
+    summary = _format_last_completed_order_summary(rows[last_order_idx], past_orders_summary)
+    return rows[last_order_idx + 1 :], summary
+
+
 def _rows_to_langchain_messages(rows: list[dict[str, Any]], latest_user_message: str) -> list[Any]:
-    """Convert bounded DB message rows into alternating HumanMessage/AIMessage objects."""
+    """Slice after the last completed order and return clean plain HumanMessage/AIMessage history."""
+    sliced_rows, _ = slice_history_after_completed_order(rows)
     msgs: list[Any] = []
-    for row in rows:
+    for row in sliced_rows[-8:]:
         role = row.get("role")
         content = str(row.get("content") or "").strip()
         if not content:
@@ -151,6 +226,8 @@ async def run_genie_sse(
     chat_repo: ChatRepository,
     cart_service: CartService,
     order_service: OrderService,
+    confirmation_repo: ConfirmationRepository | None = None,
+    confirmation_service: ConfirmationService | None = None,
     restaurant_repo: RestaurantRepository | None = None,
     weather_service: WeatherService | None = None,
     group_repo: GroupRepository | None = None,
@@ -163,13 +240,13 @@ async def run_genie_sse(
     )
     yield ("session", {"conversation_id": conv_id})
 
-    # Hydrate bounded recent turns + compact working-memory/confirmation state from Neon PG
+    # Hydrate bounded recent turns (last 8 messages) + compact working-memory/confirmation state from Neon PG
     # BEFORE appending the current user turn (zero in-memory MemorySaver!).
     try:
         recent_rows, persisted_state = await chat_repo.get_recent_messages_and_state(
             conversation_id=conv_id,
             user_id=user.user_id,
-            limit=12,
+            limit=8,
         )
     except Exception as exc:  # noqa: BLE001
         logger.info("Starting with fresh agent state for conv=%s: %s", conv_id, exc)
@@ -230,6 +307,30 @@ async def run_genie_sse(
             logger.info("Skipping active group context for conv=%s: %s", conv_id, exc)
             return None
 
+    async def _fetch_active_confirmation(cart_dict: dict[str, Any]) -> dict[str, Any] | None:
+        if confirmation_repo is None:
+            return None
+        items = list((cart_dict or {}).get("items") or [])
+        rest_id = str((cart_dict or {}).get("restaurant_id") or "")
+        if (cart_dict or {}).get("is_empty") or not rest_id or not items:
+            return None
+        try:
+            cart_hash = compute_cart_hash(
+                rest_id,
+                [
+                    (str(i["dish_id"]), int(i["quantity"]), int(i["unit_price_inr"]))
+                    for i in items
+                    if isinstance(i, dict) and i.get("dish_id")
+                ],
+            )
+            return await confirmation_repo.get_active_confirmation(
+                user.user_id,
+                cart_hash=cart_hash,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Skipping active confirmation lookup for conv=%s: %s", conv_id, exc)
+            return None
+
     async def _fetch_conversation_msgs() -> list[dict[str, Any]] | None:
         try:
             _, msg_rows = await chat_repo.get_conversation_with_messages(
@@ -254,6 +355,7 @@ async def run_genie_sse(
             async with open_mcp_session(bearer_token) as mcp_session:
                 mcp_tools = await mcp_session.list_tools()
                 config = {
+                    "recursion_limit": 14,
                     "configurable": {
                         "thread_id": conv_id,
                         "bearer_token": bearer_token,
@@ -268,14 +370,26 @@ async def run_genie_sse(
                             "past_orders_summary": _fetch_past_orders,
                             "weather_time_context": _safe_weather,
                             "active_group_from_cart": _fetch_group,
+                            "active_confirmation": _fetch_active_confirmation,
                             "conversation_messages": _fetch_conversation_msgs,
                         },
                         "mcp_tools": mcp_tools,
                     }
                 }
+                sliced_rows, last_order_summary = slice_history_after_completed_order(recent_rows)
                 initial_state: dict[str, Any] = {
                     **_compact_persisted_state(persisted_state),
-                    "messages": _rows_to_langchain_messages(recent_rows, message),
+                    "messages": _rows_to_langchain_messages(sliced_rows, message),
+                    "last_completed_order_summary": last_order_summary,
+                    # Always reset per-turn execution counters fresh on every /api/chat request.
+                    "turn_succeeded_tools": [],
+                    "turn_tool_traces": [],
+                    "turn_tool_steps": 0,
+                    "tool_rounds": 0,
+                    "turn_tool_call_counts": {},
+                    "guard_retries": 0,
+                    "cart_guard_retried": False,
+                    "force_final_text": False,
                 }
                 final_state = await asyncio.wait_for(
                     genie_graph.ainvoke(initial_state, config=config),
@@ -316,9 +430,37 @@ async def run_genie_sse(
         )
         return
 
+    succeeded_tools = set(final_state.get("turn_succeeded_tools") or [])
+    if (
+        confirmation_service is not None
+        and "add_to_cart" in succeeded_tools
+        and "preview_order" not in succeeded_tools
+        and "place_order" not in succeeded_tools
+    ):
+        try:
+            auto_preview = await confirmation_service.preview_order(user)
+            final_state = dict(final_state)
+            final_state["active_confirmation_id"] = auto_preview.confirmation_id
+            final_state["preview_total_inr"] = auto_preview.total_inr
+            final_state["preview_cart_hash"] = auto_preview.cart_hash
+            final_state["requires_high_value_reconfirm"] = bool(
+                auto_preview.requires_high_value_reconfirm
+            )
+            final_state["awaiting_confirmation"] = True
+            final_state["active_order_preview"] = {
+                "confirmation_id": auto_preview.confirmation_id,
+                "total_inr": auto_preview.total_inr,
+                "delivery_address": auto_preview.delivery_address,
+                "requires_high_value_reconfirm": bool(auto_preview.requires_high_value_reconfirm),
+                "expires_in_seconds": 300,
+            }
+            yield ("preview_ready", auto_preview.model_dump(mode="json"))
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Skipping automatic post-add preview_order for conv=%s: %s", conv_id, exc)
+
     reply = ""
     for msg in reversed(final_state.get("messages") or []):
-        if isinstance(msg, AIMessage):
+        if isinstance(msg, AIMessage) and not msg.tool_calls:
             text = strip_thinking_tags(_extract_reply_text(msg.content))
             if text:
                 reply = text

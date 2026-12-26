@@ -8,14 +8,23 @@ _OPEN_TAG = "<thinking>"
 _CLOSE_TAG = "</thinking>"
 _THINKING_BLOCK_RE = re.compile(r"<thinking>.*?</thinking>", re.IGNORECASE | re.DOTALL)
 _UNCLOSED_THINKING_RE = re.compile(r"<thinking>.*$", re.IGNORECASE | re.DOTALL)
+_RESPONSE_TAG_RE = re.compile(r"</?response\s*>", re.IGNORECASE)
+
+
+def strip_response_wrapper_tags(text: str) -> str:
+    """Remove stray <response> / </response> XML wrapper tags emitted by Bedrock."""
+    if not text:
+        return ""
+    return _RESPONSE_TAG_RE.sub("", text).strip()
 
 
 def strip_thinking_tags(text: str) -> str:
-    """Remove all <thinking>...</thinking> blocks (and any unclosed tail) from complete text."""
+    """Remove all <thinking>...</thinking> blocks, unclosed tails, and stray <response> tags."""
     if not text:
         return ""
     cleaned = _THINKING_BLOCK_RE.sub("", text)
     cleaned = _UNCLOSED_THINKING_RE.sub("", cleaned)
+    cleaned = _RESPONSE_TAG_RE.sub("", cleaned)
     return cleaned.strip()
 
 

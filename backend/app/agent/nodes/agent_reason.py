@@ -15,7 +15,11 @@ from langchain_core.messages import (
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.llm import create_llm
-from app.agent.nodes.cart_mutation_guard import should_trigger_cart_mutation_guard
+from app.agent.nodes.action_grounding_guard import (
+    FAIL_CLOSED_MESSAGES,
+    MAX_GUARD_RETRIES,
+    evaluate_action_grounding,
+)
 from app.agent.prompts.builder import build_system_prompt_parts
 from app.agent.state import GenieState
 from app.agent.utils.thinking_filter import StreamingThinkingFilter, strip_thinking_tags
@@ -160,6 +164,7 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
         "last_shown_restaurants": (state.get("last_shown_restaurants") or [])[:8],
         "last_shown_dishes": (state.get("last_shown_dishes") or [])[:15],
         "active_confirmation_id": state.get("active_confirmation_id"),
+        "active_order_preview": state.get("active_order_preview"),
         "preview_total_inr": state.get("preview_total_inr"),
         "awaiting_confirmation": bool(state.get("awaiting_confirmation")),
         "requires_high_value_reconfirm": bool(state.get("requires_high_value_reconfirm")),
@@ -182,9 +187,17 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
         cart_snapshot=prompt_cart,
         past_orders_summary=state.get("past_orders_summary") or [],
         working_memory=working_memory,
+        active_order_preview=state.get("active_order_preview"),
+        last_completed_order_summary=state.get("last_completed_order_summary"),
         weather_time_context=state.get("weather_time_context"),
         active_group_session=state.get("active_group_session"),
     )
+    force_final_text = bool(state.get("force_final_text"))
+    if force_final_text:
+        dynamic_part += (
+            "\n\n[TOOL LIMIT REACHED]: Do NOT call any more tools. "
+            "Write a concise final reply summarizing what succeeded so far and clearly noting any next step."
+        )
     history = compact_prior_tool_messages(_trim_messages(list(state.get("messages") or [])))
     cached_system = SystemMessage(
         content=[
@@ -196,16 +209,12 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
     fallback_system = SystemMessage(content=f"{static_part}\n{dynamic_part}")
 
     llm = create_llm()
-    runnable = llm.bind_tools(mcp_tools) if mcp_tools else llm
+    runnable = llm.bind_tools(mcp_tools) if (mcp_tools and not force_final_text) else llm
 
     thinking_filter = StreamingThinkingFilter()
     merged: Any = None
-    emitted_any = False
-    # Hold back token SSE until we verify the final draft didn't hallucinate a cart mutation.
-    buffer_for_guard = (
-        not bool(state.get("cart_guard_retried"))
-        and "add_to_cart" not in set(state.get("turn_succeeded_tools") or [])
-    )
+    # Always buffer text during astream so intermediate ReAct narration on tool_calls turns
+    # and hallucinated drafts caught by cart_mutation_guard are NEVER streamed to the user.
     buffered_chunks: list[str] = []
     try:
         async for chunk in runnable.astream([cached_system, *history]):
@@ -213,15 +222,11 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
             raw_delta = _extract_text_delta(getattr(chunk, "content", ""))
             if raw_delta:
                 clean_delta = thinking_filter.feed(raw_delta)
-                if clean_delta and sse_emit is not None:
-                    if buffer_for_guard:
-                        buffered_chunks.append(clean_delta)
-                    else:
-                        emitted_any = True
-                        sse_emit("token", {"delta": clean_delta})
+                if clean_delta:
+                    buffered_chunks.append(clean_delta)
     except Exception as exc:  # noqa: BLE001
         err_lower = str(exc).lower()
-        if not emitted_any and ("cachepoint" in err_lower or "cache point" in err_lower or "prompt caching" in err_lower):
+        if "cachepoint" in err_lower or "cache point" in err_lower or "prompt caching" in err_lower:
             thinking_filter = StreamingThinkingFilter()
             merged = None
             buffered_chunks.clear()
@@ -230,20 +235,14 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
                 raw_delta = _extract_text_delta(getattr(chunk, "content", ""))
                 if raw_delta:
                     clean_delta = thinking_filter.feed(raw_delta)
-                    if clean_delta and sse_emit is not None:
-                        if buffer_for_guard:
-                            buffered_chunks.append(clean_delta)
-                        else:
-                            sse_emit("token", {"delta": clean_delta})
+                    if clean_delta:
+                        buffered_chunks.append(clean_delta)
         else:
             raise
 
     tail = thinking_filter.flush()
-    if tail and sse_emit is not None:
-        if buffer_for_guard:
-            buffered_chunks.append(tail)
-        else:
-            sse_emit("token", {"delta": tail})
+    if tail:
+        buffered_chunks.append(tail)
 
     if merged is None:
         ai_message = AIMessage(content="")
@@ -251,20 +250,33 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
     else:
         usage_meta = dict(getattr(merged, "usage_metadata", None) or {})
         clean_content = _strip_thinking_from_content(getattr(merged, "content", ""))
+        tool_calls = list(getattr(merged, "tool_calls", None) or [])
         ai_message = AIMessage(
             content=clean_content,
-            tool_calls=list(getattr(merged, "tool_calls", None) or []),
+            tool_calls=tool_calls,
             id=getattr(merged, "id", None),
             usage_metadata=usage_meta or None,
         )
 
-    if buffer_for_guard and buffered_chunks and sse_emit is not None:
-        draft_text = "".join(buffered_chunks)
-        will_retry = (
-            not ai_message.tool_calls
-            and should_trigger_cart_mutation_guard(state, draft_reply=draft_text)
-        )
-        if not will_retry:
+    # Emit SSE tokens ONLY for the final text-only AIMessage (no tool_calls).
+    # Enforce fail-closed replacement ONLY for fake_order_placement after retry exhaustion;
+    # never overwrite normal search/clarifying/cart replies with canned errors.
+    if not ai_message.tool_calls:
+        draft_text = strip_thinking_tags("".join(buffered_chunks))
+        violation_rule, _ = evaluate_action_grounding(state, draft_reply=draft_text)
+        retries_used = int(state.get("guard_retries") or 0)
+        if violation_rule is not None and retries_used < MAX_GUARD_RETRIES:
+            pass
+        elif violation_rule in FAIL_CLOSED_MESSAGES and retries_used >= MAX_GUARD_RETRIES:
+            safe_text = FAIL_CLOSED_MESSAGES[violation_rule]
+            ai_message = AIMessage(
+                content=safe_text,
+                id=ai_message.id,
+                usage_metadata=ai_message.usage_metadata,
+            )
+            if sse_emit is not None:
+                sse_emit("token", {"delta": safe_text})
+        elif draft_text and sse_emit is not None:
             sse_emit("token", {"delta": draft_text})
 
     prev_usage = dict(state.get("turn_usage") or {})

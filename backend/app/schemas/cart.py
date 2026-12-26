@@ -69,6 +69,7 @@ class CartOut(BaseModel):
     total_inr: int = 0
     user_budget_inr: int = 500
     over_budget: bool = False
+    budget_status: str = ""
     requires_high_value_reconfirm: bool = False
     high_value_warning: str | None = None
     eta_mins: int | None = None

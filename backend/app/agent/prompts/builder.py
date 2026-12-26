@@ -16,6 +16,8 @@ def build_system_prompt_parts(
     cart_snapshot: dict[str, Any],
     past_orders_summary: list[dict[str, Any]] | None = None,
     working_memory: dict[str, Any] | None = None,
+    active_order_preview: dict[str, Any] | None = None,
+    last_completed_order_summary: str | None = None,
     weather_time_context: dict[str, Any] | None = None,
     active_group_session: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
@@ -67,9 +69,28 @@ def build_system_prompt_parts(
         if active_group_session
         else ""
     )
+    preview_data = active_order_preview or memory_payload.get("active_order_preview")
+    if isinstance(preview_data, dict) and preview_data.get("confirmation_id"):
+        preview_block = (
+            "ACTIVE ORDER PREVIEW:\n"
+            f"- confirmation_id: {preview_data.get('confirmation_id')}\n"
+            f"- total_inr: {preview_data.get('total_inr')}\n"
+            f"- delivery_address: {preview_data.get('delivery_address') or ''}\n"
+            f"- requires_high_value_reconfirm: {bool(preview_data.get('requires_high_value_reconfirm'))}\n"
+            f"- expires_in_seconds: {preview_data.get('expires_in_seconds', 0)}\n"
+        )
+    else:
+        preview_block = (
+            "ACTIVE ORDER PREVIEW: none. Do NOT call place_order until add_to_cart and preview_order succeed.\n"
+        )
+    completed_line = (
+        f"{last_completed_order_summary}\n" if last_completed_order_summary else ""
+    )
     dynamic_part = (
         f"<user_profile>{profile_json}</user_profile>\n"
+        f"{completed_line}"
         f"{live_cart_summary}\n"
+        f"{preview_block}"
         f"<live_cart>{cart_json}</live_cart>\n"
         f"<past_orders>{past_orders_json}</past_orders>\n"
         f"<working_memory>{memory_json}{lookup_block}</working_memory>{weather_block}{group_block}"
@@ -83,6 +104,8 @@ def build_system_prompt(
     cart_snapshot: dict[str, Any],
     past_orders_summary: list[dict[str, Any]] | None = None,
     working_memory: dict[str, Any] | None = None,
+    active_order_preview: dict[str, Any] | None = None,
+    last_completed_order_summary: str | None = None,
     weather_time_context: dict[str, Any] | None = None,
     active_group_session: dict[str, Any] | None = None,
 ) -> str:
@@ -92,6 +115,8 @@ def build_system_prompt(
         cart_snapshot=cart_snapshot,
         past_orders_summary=past_orders_summary,
         working_memory=working_memory,
+        active_order_preview=active_order_preview,
+        last_completed_order_summary=last_completed_order_summary,
         weather_time_context=weather_time_context,
         active_group_session=active_group_session,
     )
