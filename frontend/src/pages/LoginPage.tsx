@@ -1,4 +1,4 @@
-import { Flame, Sparkles } from "lucide-react";
+import { Flame } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, setToken } from "../api/client";
@@ -49,19 +49,7 @@ export default function LoginPage() {
     }
   }
 
-  async function handleDemoUser() {
-    setError(null);
-    setSubmitting(true);
-    try {
-      const demo = await api.createDemoToken();
-      setToken(demo.token);
-      navigate("/app", { replace: true });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create demo session");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  
 
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917] flex items-center justify-center px-5 py-12">
