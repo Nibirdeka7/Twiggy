@@ -49,7 +49,7 @@ _transport_security = TransportSecuritySettings(
 )
 
 perf_logger = logging.getLogger("twiggy.perf")
-mcp = MCPServer("twiggy-genie", transport_security=_transport_security)
+mcp = MCPServer("twiggy-genie")
 
 
 def _restaurant_service() -> RestaurantService:
@@ -325,5 +325,9 @@ async def cancel_order(
 def create_mcp_asgi_app() -> MCPAuthMiddleware:
     """Return the Streamable HTTP MCP ASGI app wrapped with Bearer auth middleware."""
     return MCPAuthMiddleware(
-        mcp.streamable_http_app(stateless_http=True, json_response=True)
+        mcp.streamable_http_app(
+            stateless_http=True,
+            json_response=True,
+            transport_security=_transport_security,
+        )
     )
