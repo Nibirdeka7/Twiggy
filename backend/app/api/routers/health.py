@@ -18,3 +18,7 @@ async def health_check(user_repo: UserRepository = Depends(get_user_repo)) -> di
         "db": "up",
         "restaurants_seeded": count,
     }
+@router.get("/ping")
+async def ping() -> dict[str, str]:
+        return {"status": "ok"}
+    
