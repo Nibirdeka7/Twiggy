@@ -1,7 +1,7 @@
 """MCPServer (mcp v2) stateless Streamable HTTP server exposing all 8 commerce tools."""
 
 from __future__ import annotations
-
+import os
 import json
 import logging
 import time
@@ -9,6 +9,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 
 from app.core.exceptions import DomainError
 from app.db.pool import get_pool
@@ -25,8 +26,30 @@ from app.services.event_bus import get_event_bus
 from app.services.order_service import OrderService
 from app.services.restaurant_service import RestaurantService
 
+_extra_hosts = [
+    h.strip()
+    for h in os.getenv("MCP_ALLOWED_HOSTS", "").split(",")
+    if h.strip()
+]
+
+_transport_security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=[
+        "twiggy-g27g.onrender.com",
+        "twiggy-g27g.onrender.com:*",
+        "127.0.0.1:*",
+        "localhost:*",
+        *_extra_hosts,
+    ],
+    allowed_origins=[
+        "https://twiggy-nibir.vercel.app",
+        "http://127.0.0.1:*",
+        "http://localhost:*",
+    ],
+)
+
 perf_logger = logging.getLogger("twiggy.perf")
-mcp = MCPServer("twiggy-genie")
+mcp = MCPServer("twiggy-genie", transport_security=_transport_security)
 
 
 def _restaurant_service() -> RestaurantService:
