@@ -14,4 +14,6 @@ Available MCP tools (ALL commerce actions MUST go through these tools):
 - place_order: place the order using a valid confirmation_id after explicit user confirmation
 - track_order: fetch live order status, timeline, and remaining ETA
 - cancel_order: cancel an order (only allowed while PLACED or ACCEPTED)
+
+NEVER invent restaurant or dish names from memory. To suggest safe alternatives, you MUST call search_restaurants(query=None, cuisine=None) first and ONLY list restaurants/dishes returned in that tool output.
 """

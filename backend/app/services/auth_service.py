@@ -9,9 +9,10 @@ from typing import Any
 
 from psycopg.errors import UniqueViolation
 
-from app.core.config import canonicalize_city, get_city_centroid
+from app.core.config import canonicalize_city, get_city_centroid, get_default_eval_address
 from app.core.exceptions import DomainError
 from app.core.security import (
+    EVAL_PASSWORD_MARKER,
     generate_bearer_token,
     hash_password,
     hash_token,
@@ -32,7 +33,7 @@ from app.schemas.auth import (
 perf_logger = logging.getLogger("twiggy.perf")
 
 TOKEN_CACHE_TTL_SECS = 300.0
-TOKEN_CACHE_MAX_SIZE = 1024
+TOKEN_CACHE_MAX_SIZE = 256
 _token_cache: dict[str, tuple[float, UserContext]] = {}
 
 
@@ -151,17 +152,19 @@ class AuthService:
         city = canonicalize_city(body.city)
         lat, lng = get_city_centroid(city)
         allergens = normalize_allergens(body.allergens)
+        address = (body.address or "").strip() or get_default_eval_address(city)
         raw_token = generate_bearer_token()
         token_hash = hash_token(raw_token)
         eval_email = f"eval_{secrets.token_hex(8)}@twiggy.local"
 
+        # Eval users authenticate solely via Bearer token; skip Argon2 completely.
         row = await self._user_repo.create_user_with_profile(
             email=eval_email,
             name="Eval User",
-            password_hash=hash_password(secrets.token_urlsafe(24)),
+            password_hash=EVAL_PASSWORD_MARKER,
             is_eval_user=True,
             city=city,
-            address="",
+            address=address,
             lat=lat,
             lng=lng,
             diet=body.diet,

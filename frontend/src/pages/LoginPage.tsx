@@ -2,9 +2,10 @@ import { Flame } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, setToken } from "../api/client";
+import DeliveryAddressPicker from "../components/common/DeliveryAddressPicker";
+import { SERVICEABLE_CITIES, type ServiceableCity } from "../lib/locations";
 import type { DietType } from "../types/api";
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 const ALLERGENS = ["peanut", "tree_nut", "gluten", "soy", "dairy", "egg", "shellfish"];
 const DIETS: { value: DietType; label: string }[] = [
   { value: "veg", label: "Veg" },
@@ -19,7 +20,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [city, setCity] = useState("Bengaluru");
+  const [city, setCity] = useState<ServiceableCity>("Bengaluru");
+  const [address, setAddress] = useState("");
   const [diet, setDiet] = useState<DietType>("veg");
   const [allergens, setAllergens] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -34,12 +36,30 @@ export default function LoginPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (tab === "signup") {
+      if (!(SERVICEABLE_CITIES as readonly string[]).includes(city)) {
+        setError("Please select one of our 6 serviceable cities.");
+        return;
+      }
+      if (!address.trim()) {
+        setError("Please select or enter a delivery address.");
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const result =
         tab === "login"
           ? await api.login({ email, password })
-          : await api.signup({ name, email, password, city, diet, allergens });
+          : await api.signup({
+              name: name.trim(),
+              email: email.trim(),
+              password,
+              city,
+              address: address.trim(),
+              diet,
+              allergens,
+            });
       setToken(result.token);
       navigate("/app", { replace: true });
     } catch (err) {
@@ -49,13 +69,11 @@ export default function LoginPage() {
     }
   }
 
-  
-
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917] flex items-center justify-center px-5 py-12">
-      <div className="w-full max-w-[920px] grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
+    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#FAF8F4] text-[#1C1917] flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="w-full max-w-[920px] grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center">
         {/* Editorial Left Copy */}
-        <div className="md:col-span-5 space-y-4">
+        <div className="md:col-span-5 space-y-3 sm:space-y-4">
           <div className="inline-flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/20 text-[#D94E2A] flex items-center justify-center">
               <Flame className="w-4 h-4" strokeWidth={2.2} />
@@ -64,7 +82,7 @@ export default function LoginPage() {
               Twiggy Genie
             </span>
           </div>
-          <h1 className="font-display text-4xl font-semibold leading-[1.15] tracking-[-0.025em] text-[#1C1917]">
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.15] tracking-[-0.025em] text-[#1C1917]">
             Thoughtful meals, safely ordered by conversation.
           </h1>
           <p className="text-sm leading-relaxed text-[#57534E]">
@@ -73,10 +91,7 @@ export default function LoginPage() {
         </div>
 
         {/* Clean Elevated Card */}
-        <div className="md:col-span-7 bg-white border border-[#E6E1D6] rounded-3xl shadow-[0_12px_40px_rgba(28,25,23,0.06)] p-7 max-w-md w-full md:ml-auto">
-          
-
-          
+        <div className="md:col-span-7 bg-white border border-[#E6E1D6] rounded-3xl shadow-[0_12px_40px_rgba(28,25,23,0.06)] p-5 sm:p-7 max-w-md w-full md:ml-auto">
           <div className="grid grid-cols-2 bg-[#F2EFE9] rounded-xl p-1 mb-5">
             <button
               type="button"
@@ -84,7 +99,7 @@ export default function LoginPage() {
                 setTab("login");
                 setError(null);
               }}
-              className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+              className={`min-h-[40px] py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
                 tab === "login"
                   ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.06)]"
                   : "text-[#57534E] hover:text-[#1C1917]"
@@ -98,7 +113,7 @@ export default function LoginPage() {
                 setTab("signup");
                 setError(null);
               }}
-              className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+              className={`min-h-[40px] py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
                 tab === "signup"
                   ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.06)]"
                   : "text-[#57534E] hover:text-[#1C1917]"
@@ -118,7 +133,7 @@ export default function LoginPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Aarav Sharma"
-                  className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
+                  className="w-full min-h-[44px] rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
                 />
               </div>
             )}
@@ -131,7 +146,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
+                className="w-full min-h-[44px] rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
               />
             </div>
 
@@ -144,26 +159,19 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
+                className="w-full min-h-[44px] rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
               />
             </div>
 
             {tab === "signup" && (
               <>
-                <div>
-                  <label className="block text-xs font-medium text-[#57534E] mb-1">City</label>
-                  <select
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
-                  >
-                    {CITIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <DeliveryAddressPicker
+                  city={city}
+                  address={address}
+                  onCityChange={setCity}
+                  onAddressChange={setAddress}
+                  required
+                />
 
                 <div>
                   <label className="block text-xs font-medium text-[#57534E] mb-1.5">Diet</label>
@@ -173,7 +181,7 @@ export default function LoginPage() {
                         key={d.value}
                         type="button"
                         onClick={() => setDiet(d.value)}
-                        className={`py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                        className={`min-h-[38px] py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                           diet === d.value
                             ? "bg-[#1F7A4C] text-white shadow-xs"
                             : "text-[#57534E] hover:text-[#1C1917]"
@@ -197,7 +205,7 @@ export default function LoginPage() {
                           key={item}
                           type="button"
                           onClick={() => toggleAllergen(item)}
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer capitalize ${
+                          className={`min-h-[34px] px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer capitalize ${
                             active
                               ? "bg-[#FEF2F2] text-[#C83232] border-[#C83232]/40"
                               : "bg-white text-[#57534E] border-[#E6E1D6] hover:border-[#C83232]/40"
@@ -213,7 +221,7 @@ export default function LoginPage() {
             )}
 
             {error && (
-              <div className="rounded-xl bg-[#FEF2F2] border border-[#C83232]/25 px-3 py-2 text-xs text-[#C83232]">
+              <div className="rounded-xl bg-[#FEF2F2] border border-[#C83232]/25 px-3 py-2 text-xs text-[#C83232] break-words">
                 {error}
               </div>
             )}
@@ -221,7 +229,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
+              className="w-full min-h-[44px] bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
             >
               {submitting ? "Please wait..." : tab === "login" ? "Sign In" : "Create Account"}
             </button>

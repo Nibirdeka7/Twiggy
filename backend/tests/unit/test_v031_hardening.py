@@ -178,7 +178,8 @@ async def test_catalog_cache_loads_once_and_clears() -> None:
 def test_token_ttl_pool_config_and_preview_policy() -> None:
     assert TOKEN_CACHE_TTL_SECS == 300.0
     pool = create_pool("postgresql://u:p@localhost/db")
-    assert pool.min_size == 2
+    assert pool.min_size == 1
+    assert pool.max_size == 4
     assert pool.reconnect_timeout >= 15.0
     assert pool._check is check_connection_fast
     assert "MUST call `preview_order` in that SAME turn" in AGENT_POLICIES

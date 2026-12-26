@@ -24,6 +24,7 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
 
     last_results = list(state.get("last_tool_messages") or [])
     traces = list(state.get("turn_tool_traces") or [])
+    succeeded_tools = list(state.get("turn_succeeded_tools") or [])
     injections_total = int(state.get("turn_injections_sanitized") or 0)
     known_safe_dishes: dict[str, list[str]] = {
         str(rid): list(ids)
@@ -176,6 +177,9 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
                     )
                     sse_emit("cart_updated", {"cart": empty_cart})
 
+        if status == "ok" and name not in succeeded_tools:
+            succeeded_tools.append(name)
+
         injections_total += inj_count
         trace = {
             "name": name,
@@ -200,6 +204,7 @@ async def post_tool_sync(state: GenieState, config: RunnableConfig) -> dict[str,
             )
 
     updates["turn_tool_traces"] = traces
+    updates["turn_succeeded_tools"] = succeeded_tools
     updates["turn_injections_sanitized"] = injections_total
     if known_changed:
         updates["known_safe_dishes"] = known_safe_dishes

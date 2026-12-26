@@ -35,6 +35,8 @@ class GenieState(TypedDict, total=False):
     active_group_session: dict[str, Any] | None
     turn_tool_steps: int
     turn_tool_traces: list[dict[str, Any]]
+    turn_succeeded_tools: list[str]
+    cart_guard_retried: bool
     turn_usage: dict[str, Any]
     turn_injections_sanitized: int
     turn_restaurant_conflict: bool

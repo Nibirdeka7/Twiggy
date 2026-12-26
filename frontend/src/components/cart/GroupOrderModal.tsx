@@ -34,13 +34,13 @@ export default function GroupOrderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/35 backdrop-blur-[3px] p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1C1917]/35 backdrop-blur-[3px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md bg-white rounded-2xl border border-[#E6E1D6] shadow-[0_24px_60px_rgba(28,25,23,0.16)] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E6E1D6] flex items-center justify-between">
+      <div className="w-full max-w-md max-h-[92dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-2xl border border-[#E6E1D6] shadow-[0_24px_60px_rgba(28,25,23,0.16)] overflow-hidden">
+        <div className="shrink-0 px-5 sm:px-6 py-4 border-b border-[#E6E1D6] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-[#FDF0EC] text-[#D94E2A] flex items-center justify-center">
               <Users className="w-4 h-4" />
@@ -57,14 +57,14 @@ export default function GroupOrderModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-[#A8A29E] hover:text-[#1C1917] p-1 rounded-lg transition cursor-pointer"
+            className="text-[#A8A29E] hover:text-[#1C1917] w-10 h-10 -mr-2 flex items-center justify-center rounded-lg transition cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5">
           {loading || !session ? (
             <div className="py-8 text-center text-xs text-[#A8A29E]">
               Starting shared cart session...
@@ -85,12 +85,12 @@ export default function GroupOrderModal({
                     type="text"
                     readOnly
                     value={shareUrl}
-                    className="flex-1 text-xs font-mono-tech bg-white border border-[#E6E1D6] rounded-xl px-3 py-2 text-[#57534E]"
+                    className="flex-1 min-w-0 min-h-[44px] text-base sm:text-xs font-mono-tech bg-white border border-[#E6E1D6] rounded-xl px-3 py-2 text-[#57534E]"
                   />
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#D94E2A] hover:bg-[#C0401E] text-white px-3.5 py-2 rounded-xl cursor-pointer shrink-0 transition"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold bg-[#D94E2A] hover:bg-[#C0401E] text-white px-3.5 py-2 rounded-xl cursor-pointer shrink-0 transition"
                   >
                     {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? "Copied" : "Copy"}

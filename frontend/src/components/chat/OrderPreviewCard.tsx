@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, MapPin } from "lucide-react";
 import type { OrderPreviewOut, PreviewCardStatus } from "../../types/api";
 import DietDot from "../common/DietDot";
 
@@ -6,6 +6,7 @@ interface Props {
   preview: OrderPreviewOut;
   status?: PreviewCardStatus;
   onConfirm: () => void;
+  onEditAddress?: () => void;
   disabled?: boolean;
 }
 
@@ -13,6 +14,7 @@ export default function OrderPreviewCard({
   preview,
   status = "active",
   onConfirm,
+  onEditAddress,
   disabled,
 }: Props) {
   const hasGroupItems = preview.items.some((i) => Boolean(i.added_by_name));
@@ -85,6 +87,24 @@ export default function OrderPreviewCard({
         </div>
       </div>
 
+      {preview.delivery_address && (
+        <div className="flex items-start justify-between gap-2 rounded-xl bg-[#FAF8F4] border border-[#E6E1D6] px-3 py-2 text-xs text-[#57534E]">
+          <div className="flex items-start gap-2 min-w-0">
+            <MapPin className="w-3.5 h-3.5 text-[#A8A29E] shrink-0 mt-0.5" />
+            <span className="break-words leading-snug">{preview.delivery_address}</span>
+          </div>
+          {onEditAddress && status === "active" && (
+            <button
+              type="button"
+              onClick={onEditAddress}
+              className="text-[#D94E2A] hover:underline font-medium shrink-0 cursor-pointer"
+            >
+              Edit
+            </button>
+          )}
+        </div>
+      )}
+
       {(isHighValue || preview.warning) && (
         <div
           className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${
@@ -105,14 +125,14 @@ export default function OrderPreviewCard({
       )}
 
       {status === "placed" ? (
-        <div className="w-full inline-flex items-center justify-center rounded-full bg-[#ECF7F0] border border-[#1F7A4C]/25 text-[#1F7A4C] font-semibold text-sm py-2.5 select-none">
+        <div className="w-full min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#ECF7F0] border border-[#1F7A4C]/25 text-[#1F7A4C] font-semibold text-sm py-2.5 select-none">
           ✓ Order Placed
         </div>
       ) : status === "outdated" ? (
         <button
           type="button"
           disabled
-          className="w-full inline-flex items-center justify-center rounded-xl bg-[#F2EFE9] border border-[#E6E1D6] text-[#A8A29E] font-medium text-sm py-2.5 cursor-not-allowed"
+          className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-[#F2EFE9] border border-[#E6E1D6] text-[#A8A29E] font-medium text-sm py-2.5 cursor-not-allowed"
         >
           Preview Outdated
         </button>
@@ -121,7 +141,7 @@ export default function OrderPreviewCard({
           type="button"
           disabled={isLocked}
           onClick={onConfirm}
-          className="w-full inline-flex items-center justify-center gap-2 bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer disabled:cursor-not-allowed num-tabular"
+          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer disabled:cursor-not-allowed num-tabular"
         >
           <CheckCircle2 className="w-4 h-4" />
           {status === "submitting"

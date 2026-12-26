@@ -19,6 +19,7 @@ from app.api.deps import (
     get_restaurant_repo,
     get_weather_service,
 )
+from app.core.memory import trim_and_log_memory
 from app.repositories.chat_repo import ChatRepository
 from app.repositories.group_repo import GroupRepository
 from app.repositories.restaurant_repo import RestaurantRepository
@@ -73,6 +74,8 @@ async def chat_stream(
             return
         except Exception as exc:  # noqa: BLE001
             yield _format_sse("error", {"code": "STREAM_ERROR", "message": str(exc)})
+        finally:
+            trim_and_log_memory("chat")
 
     return StreamingResponse(
         event_generator(),

@@ -104,6 +104,7 @@ async def search_restaurants(
 
     Mapping guidance:
     - Valid `cuisine` values (ONLY these 8): 'Biryani', 'Chinese', 'Desserts', 'Healthy', 'North Indian', 'Seafood', 'South Indian', 'Street Food'.
+    - When searching for a specific dish name (like 'paneer biryani'), set `query='paneer biryani'` and leave `cuisine=None` so dishes aren't missed due to cuisine mismatch.
     - NEVER pass 'Vegetarian', 'Veg', 'Jain', or 'Non-Veg' as `cuisine` (diet and allergens are enforced automatically from the user's profile, or use `diet`).
     - NEVER invent optional filter arguments (`min_spice`, `cuisine`, `max_eta_mins`, `min_rating`).
       Only pass `min_spice` when the user EXPLICITLY asks for spicy/teekha/masaledar/mirchi/chatpata food;
@@ -235,7 +236,13 @@ async def view_cart() -> dict[str, Any]:
 
 @mcp.tool()
 async def preview_order(delivery_address: str | None = None) -> dict[str, Any]:
-    """Validate the live cart and mint a 5-minute single-use confirmation_id before placing an order."""
+    """Validate the live cart and mint a 5-minute single-use confirmation_id before placing an order.
+
+    `delivery_address` is optional and defaults to the user's saved profile address.
+    Once `preview_order` succeeds and returns a non-empty `delivery_address` and
+    `confirmation_id`, do NOT re-interrogate the user for extra address sub-fields
+    (block, pocket, or PIN code) before calling `place_order`.
+    """
     user = get_mcp_user()
     started = time.perf_counter()
     try:

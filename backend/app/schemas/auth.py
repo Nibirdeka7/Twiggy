@@ -21,10 +21,20 @@ class SignupRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=6, max_length=128)
     city: str = Field(min_length=1, max_length=80)
-    address: str = ""
+    address: str = Field(min_length=1, max_length=300)
     diet: DietType = "veg"
     allergens: list[str] = Field(default_factory=list)
     default_budget: int = Field(default=500, gt=0, le=50000)
+
+    @field_validator("address", mode="before")
+    @classmethod
+    def validate_address(cls, value: Any) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Delivery address is required.")
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Delivery address cannot be blank.")
+        return cleaned
 
     @field_validator("diet", mode="before")
     @classmethod
@@ -42,6 +52,7 @@ class EvalTokenRequest(BaseModel):
     allergens: list[str] = Field(default_factory=list)
     city: str = "Bengaluru"
     budget: int = Field(default=500, gt=0, le=50000)
+    address: str | None = Field(default=None, max_length=300)
 
     @field_validator("diet", mode="before")
     @classmethod

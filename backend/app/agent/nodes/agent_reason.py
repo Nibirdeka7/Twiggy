@@ -15,6 +15,7 @@ from langchain_core.messages import (
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.llm import create_llm
+from app.agent.nodes.cart_mutation_guard import should_trigger_cart_mutation_guard
 from app.agent.prompts.builder import build_system_prompt_parts
 from app.agent.state import GenieState
 from app.agent.utils.thinking_filter import StreamingThinkingFilter, strip_thinking_tags
@@ -200,6 +201,12 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
     thinking_filter = StreamingThinkingFilter()
     merged: Any = None
     emitted_any = False
+    # Hold back token SSE until we verify the final draft didn't hallucinate a cart mutation.
+    buffer_for_guard = (
+        not bool(state.get("cart_guard_retried"))
+        and "add_to_cart" not in set(state.get("turn_succeeded_tools") or [])
+    )
+    buffered_chunks: list[str] = []
     try:
         async for chunk in runnable.astream([cached_system, *history]):
             merged = chunk if merged is None else merged + chunk
@@ -207,26 +214,36 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
             if raw_delta:
                 clean_delta = thinking_filter.feed(raw_delta)
                 if clean_delta and sse_emit is not None:
-                    emitted_any = True
-                    sse_emit("token", {"delta": clean_delta})
+                    if buffer_for_guard:
+                        buffered_chunks.append(clean_delta)
+                    else:
+                        emitted_any = True
+                        sse_emit("token", {"delta": clean_delta})
     except Exception as exc:  # noqa: BLE001
         err_lower = str(exc).lower()
         if not emitted_any and ("cachepoint" in err_lower or "cache point" in err_lower or "prompt caching" in err_lower):
             thinking_filter = StreamingThinkingFilter()
             merged = None
+            buffered_chunks.clear()
             async for chunk in runnable.astream([fallback_system, *history]):
                 merged = chunk if merged is None else merged + chunk
                 raw_delta = _extract_text_delta(getattr(chunk, "content", ""))
                 if raw_delta:
                     clean_delta = thinking_filter.feed(raw_delta)
                     if clean_delta and sse_emit is not None:
-                        sse_emit("token", {"delta": clean_delta})
+                        if buffer_for_guard:
+                            buffered_chunks.append(clean_delta)
+                        else:
+                            sse_emit("token", {"delta": clean_delta})
         else:
             raise
 
     tail = thinking_filter.flush()
     if tail and sse_emit is not None:
-        sse_emit("token", {"delta": tail})
+        if buffer_for_guard:
+            buffered_chunks.append(tail)
+        else:
+            sse_emit("token", {"delta": tail})
 
     if merged is None:
         ai_message = AIMessage(content="")
@@ -240,6 +257,15 @@ async def agent_reason(state: GenieState, config: RunnableConfig) -> dict[str, A
             id=getattr(merged, "id", None),
             usage_metadata=usage_meta or None,
         )
+
+    if buffer_for_guard and buffered_chunks and sse_emit is not None:
+        draft_text = "".join(buffered_chunks)
+        will_retry = (
+            not ai_message.tool_calls
+            and should_trigger_cart_mutation_guard(state, draft_reply=draft_text)
+        )
+        if not will_retry:
+            sse_emit("token", {"delta": draft_text})
 
     prev_usage = dict(state.get("turn_usage") or {})
     in_tok = int(prev_usage.get("input_tokens") or 0) + int(usage_meta.get("input_tokens") or 0)

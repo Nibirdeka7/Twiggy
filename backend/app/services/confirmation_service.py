@@ -150,6 +150,14 @@ class ConfirmationService:
             if dish_v is not None:
                 raise DomainError(dish_v.code, dish_v.message, status_code=422, details=dish_v.details)
 
+        effective_address = (delivery_address or "").strip() or (user.address or "").strip()
+        if not effective_address:
+            raise DomainError(
+                code="MISSING_DELIVERY_ADDRESS",
+                message="Please set a delivery address in your profile or pass delivery_address to preview_order.",
+                status_code=400,
+            )
+
         cart_hash = compute_cart_hash(
             cart.restaurant_id,
             [(i.dish_id, i.quantity, i.unit_price_inr) for i in cart.items],
@@ -167,6 +175,7 @@ class ConfirmationService:
             total_inr=cart.total_inr,
             eta_mins=cart.eta_mins or 20,
             requires_high_value_reconfirm=requires_high_value,
+            delivery_address=effective_address,
             ttl_seconds=ttl_seconds,
         )
 
@@ -184,7 +193,6 @@ class ConfirmationService:
         elif cart.over_budget:
             warning = f"Order total ₹{cart.total_inr} exceeds your default budget of ₹{user.default_budget}."
 
-        resolved_address = (delivery_address if delivery_address is not None else user.address).strip()
         return OrderPreviewOut(
             confirmation_id=row["id"],
             expires_at=row["expires_at"],
@@ -198,7 +206,7 @@ class ConfirmationService:
             eta_mins=cart.eta_mins or 20,
             user_budget_inr=user.default_budget,
             over_budget=cart.over_budget,
-            delivery_address=resolved_address,
+            delivery_address=row.get("delivery_address") or effective_address,
             requires_high_value_reconfirm=requires_high_value,
             warning=warning,
         )

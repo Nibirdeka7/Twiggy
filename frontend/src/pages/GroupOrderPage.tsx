@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   Star,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -89,6 +90,7 @@ export default function GroupOrderPage() {
   const [showBlocked, setShowBlocked] = useState(false);
   const [busyDishId, setBusyDishId] = useState<string | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [notice, setNotice] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
   const showNotice = useCallback((kind: "error" | "ok", text: string) => {
@@ -243,7 +245,7 @@ export default function GroupOrderPage() {
 
   if (loading) {
     return (
-      <div className="h-screen w-screen bg-[#FAF8F4] flex items-center justify-center text-sm text-[#57534E]">
+      <div className="h-[100dvh] w-full bg-[#FAF8F4] flex items-center justify-center text-sm text-[#57534E]">
         Loading group order...
       </div>
     );
@@ -251,13 +253,13 @@ export default function GroupOrderPage() {
 
   if (fatalError || !session) {
     return (
-      <div className="h-screen w-screen bg-[#FAF8F4] flex items-center justify-center p-5">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-[#E6E1D6] p-8 text-center space-y-3 shadow-[0_12px_40px_rgba(28,25,23,0.06)]">
+      <div className="h-[100dvh] w-full bg-[#FAF8F4] flex items-center justify-center p-5">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-[#E6E1D6] p-7 sm:p-8 text-center space-y-3 shadow-[0_12px_40px_rgba(28,25,23,0.06)]">
           <AlertTriangle className="w-8 h-8 text-[#C83232] mx-auto" />
           <h1 className="font-display text-xl font-semibold text-[#1C1917]">
             Group Session Unavailable
           </h1>
-          <p className="text-xs text-[#57534E] leading-relaxed">
+          <p className="text-xs text-[#57534E] leading-relaxed break-words">
             {fatalError || "This group link is invalid or has expired."}
           </p>
         </div>
@@ -266,20 +268,21 @@ export default function GroupOrderPage() {
   }
 
   const placed = session.placed_order;
+  const sharedCartCount = session.cart.items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#FAF8F4] text-[#1C1917]">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#FAF8F4] text-[#1C1917]">
       {/* Top Bar */}
-      <header className="h-14 shrink-0 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#E6E1D6] px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="min-h-14 shrink-0 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#E6E1D6] px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/20 text-[#D94E2A] flex items-center justify-center shrink-0">
             <Flame className="w-3.5 h-3.5" strokeWidth={2.2} />
           </div>
-          <span className="font-display text-lg font-semibold text-[#1C1917] whitespace-nowrap">
+          <span className="font-display text-base sm:text-lg font-semibold text-[#1C1917] whitespace-nowrap">
             Twiggy Genie
           </span>
-          <span className="text-[#D6CFC2]">·</span>
-          <span className="text-xs font-mono-tech font-medium text-[#57534E] bg-white border border-[#E6E1D6] px-2.5 py-0.5 rounded-full">
+          <span className="hidden sm:inline text-[#D6CFC2]">·</span>
+          <span className="text-[11px] sm:text-xs font-mono-tech font-medium text-[#57534E] bg-white border border-[#E6E1D6] px-2 py-0.5 rounded-full truncate">
             {session.code}
           </span>
           <span className="hidden md:inline-flex items-center text-xs text-[#57534E] ml-1">
@@ -289,7 +292,7 @@ export default function GroupOrderPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {session.combined_allergens.map((alg) => (
             <span
               key={alg}
@@ -299,10 +302,20 @@ export default function GroupOrderPage() {
               No {alg.replace("_", " ")}
             </span>
           ))}
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-white border border-[#E6E1D6] text-[#1C1917] num-tabular">
+          <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-[#E6E1D6] text-[#1C1917] num-tabular">
             <Users className="w-3.5 h-3.5 text-[#D94E2A]" />
-            {session.participants.length} joined
+            {session.participants.length}
           </span>
+          {!placed && (
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(true)}
+              className="lg:hidden inline-flex items-center gap-1.5 min-h-[38px] text-xs font-semibold px-3 py-1 rounded-full bg-[#D94E2A] text-white cursor-pointer num-tabular"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              {sharedCartCount > 0 ? `${sharedCartCount} · ₹${session.cart.total_inr}` : "Cart"}
+            </button>
+          )}
         </div>
       </header>
 
@@ -497,7 +510,7 @@ export default function GroupOrderPage() {
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="e.g. Nibir"
-                      className="w-full rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
+                      className="w-full min-h-[44px] rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-3.5 py-2.5 text-base sm:text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:bg-white focus:border-[#D94E2A]/60"
                     />
                   </div>
 
@@ -549,7 +562,7 @@ export default function GroupOrderPage() {
                   <button
                     type="submit"
                     disabled={joining || !displayName.trim()}
-                    className="w-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-xl cursor-pointer transition"
+                    className="w-full min-h-[44px] bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-xl cursor-pointer transition"
                   >
                     {joining ? "Joining..." : "Join & Browse Menu"}
                   </button>
@@ -898,11 +911,123 @@ export default function GroupOrderPage() {
               </div>
             )}
 
-            <div className="shrink-0 px-5 py-3 border-t border-[#E6E1D6] bg-[#FDF0EC]/70 text-[11px] font-medium text-[#9A3412] text-center">
+            <div className="shrink-0 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E1D6] bg-[#FDF0EC]/70 text-[11px] font-medium text-[#9A3412] text-center">
               Only {session.host_name} can preview &amp; place the order — your items sync live.
             </div>
           </aside>
         </main>
+      )}
+
+      {/* Mobile Shared Cart Slide-Over Drawer */}
+      {mobileCartOpen && !placed && (
+        <div
+          className="lg:hidden fixed inset-0 z-40 bg-[#1C1917]/35 backdrop-blur-[2px] flex justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileCartOpen(false);
+          }}
+        >
+          <div className="w-full max-w-[380px] h-[100dvh] bg-white border-l border-[#E6E1D6] flex flex-col shadow-2xl">
+            <div className="shrink-0 px-4 py-3 border-b border-[#E6E1D6] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-[#D94E2A]" strokeWidth={1.8} />
+                <h2 className="text-sm font-semibold text-[#1C1917]">Shared Cart</h2>
+                <span className="text-xs font-semibold text-[#57534E] num-tabular">
+                  · ₹{session.cart.total_inr}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileCartOpen(false)}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-[#57534E] hover:bg-[#F2EFE9] cursor-pointer"
+                aria-label="Close shared cart"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 divide-y divide-[#F2EFE9]">
+              {session.cart.is_empty ? (
+                <p className="text-xs text-[#A8A29E] py-12 text-center">
+                  No items yet. Add safe dishes to {session.host_name}&apos;s cart.
+                </p>
+              ) : (
+                session.cart.items.map((item) => {
+                  const isMine =
+                    Boolean(guest) &&
+                    Boolean(item.added_by_name) &&
+                    item.added_by_name!.trim().toLowerCase() ===
+                      guest!.display_name.trim().toLowerCase();
+                  return (
+                    <div key={item.item_id} className="py-3.5 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <DietDot vegType={item.veg_type} />
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-medium text-[#1C1917] leading-snug">
+                              {item.quantity}× {item.dish_name}
+                            </p>
+                            <span
+                              className={`inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                                item.added_by_name
+                                  ? "bg-[#FDF0EC] text-[#D94E2A]"
+                                  : "bg-[#F2EFE9] text-[#57534E]"
+                              }`}
+                            >
+                              {item.added_by_name ? `Added by ${item.added_by_name}` : "Host"}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[13px] font-semibold text-[#1C1917] num-tabular shrink-0">
+                          ₹{item.line_total_inr}
+                        </span>
+                      </div>
+                      {isMine && (
+                        <div className="pl-5 inline-flex items-center rounded-full border border-[#E6E1D6] bg-[#FAF8F4]">
+                          <button
+                            type="button"
+                            disabled={busyItemId === item.item_id}
+                            onClick={() =>
+                              void handlePatchItem(item.item_id, Math.max(0, item.quantity - 1))
+                            }
+                            className="w-9 h-9 flex items-center justify-center text-[#57534E]"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="px-2 text-xs font-semibold text-[#1C1917] num-tabular">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyItemId === item.item_id}
+                            onClick={() => void handlePatchItem(item.item_id, item.quantity + 1)}
+                            className="w-9 h-9 flex items-center justify-center text-[#57534E]"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            {session.per_person_split.length > 0 && (
+              <div className="shrink-0 px-4 py-3 border-t border-[#E6E1D6] bg-[#FAF8F4]/60 space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#57534E]">
+                  Per-Person Split
+                </p>
+                {session.per_person_split.map((row) => (
+                  <div key={row.name} className="flex items-center justify-between text-xs">
+                    <span className="text-[#57534E]">{row.name}</span>
+                    <span className="font-semibold text-[#1C1917] num-tabular">₹{row.total_inr}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E1D6] bg-[#FDF0EC]/70 text-[11px] font-medium text-[#9A3412] text-center">
+              Only {session.host_name} can preview &amp; place the order.
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

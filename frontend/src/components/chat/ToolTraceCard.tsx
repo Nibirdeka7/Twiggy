@@ -18,11 +18,11 @@ export default function ToolTraceCard({ traces, usage }: Props) {
   const hasBlocked = traces.some((t) => t.status === "blocked" || t.status === "error");
 
   return (
-    <div className="mb-2">
+    <div className="mb-2 max-w-full">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-2 rounded-full bg-[#F2EFE9]/85 hover:bg-[#F2EFE9] border border-[#E6E1D6] px-3 py-1 text-xs text-[#57534E] transition cursor-pointer flex-wrap"
+        className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[36px] max-w-full rounded-full bg-[#F2EFE9]/85 hover:bg-[#F2EFE9] border border-[#E6E1D6] px-3 py-1.5 text-xs text-[#57534E] transition cursor-pointer flex-wrap"
       >
         <Wrench className="w-3 h-3 text-[#A8A29E] shrink-0" />
         <span className="font-medium num-tabular">
@@ -76,11 +76,11 @@ export default function ToolTraceCard({ traces, usage }: Props) {
                       </span>
                     </div>
                   </div>
-                  <pre className="font-mono-tech text-[11px] text-[#57534E] bg-[#FAF8F4] border border-[#F2EFE9] rounded-lg px-2.5 py-2 overflow-x-auto leading-relaxed">
+                  <pre className="font-mono-tech text-[11px] text-[#57534E] bg-[#FAF8F4] border border-[#F2EFE9] rounded-lg px-2.5 py-2 overflow-x-auto max-w-full leading-relaxed">
                     {JSON.stringify(trace.args, null, 2)}
                   </pre>
                   {trace.error && (
-                    <div className="text-[11px] text-[#C83232] bg-[#FEF2F2] border border-[#C83232]/20 rounded-lg px-2.5 py-1.5">
+                    <div className="text-[11px] text-[#C83232] bg-[#FEF2F2] border border-[#C83232]/20 rounded-lg px-2.5 py-1.5 break-words">
                       {trace.error}
                     </div>
                   )}

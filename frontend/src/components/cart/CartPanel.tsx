@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Clock, Lock, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ChevronDown, ChevronUp, Clock, Lock, MapPin, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { CartOut, PerPersonSplitOut } from "../../types/api";
 import DietDot from "../common/DietDot";
@@ -10,6 +10,9 @@ interface Props {
   onPreviewOrder: () => void;
   chatBusy?: boolean;
   hostName?: string;
+  city?: string;
+  deliveryAddress?: string;
+  onEditAddress?: () => void;
   perPersonSplit?: PerPersonSplitOut[];
   isGroupActive?: boolean;
 }
@@ -21,6 +24,9 @@ export default function CartPanel({
   onPreviewOrder,
   chatBusy,
   hostName,
+  city,
+  deliveryAddress,
+  onEditAddress,
   perPersonSplit,
   isGroupActive,
 }: Props) {
@@ -121,6 +127,31 @@ export default function CartPanel({
             </span>
           </div>
         )}
+
+        <div className="flex items-start justify-between gap-2 pt-1 text-[11px] text-[#57534E]">
+          <div className="flex items-start gap-1.5 min-w-0">
+            <MapPin className="w-3 h-3 text-[#A8A29E] shrink-0 mt-0.5" />
+            <span className="line-clamp-2 break-words">
+              {city ? (
+                <>
+                  <strong className="font-medium text-[#1C1917]">{city}</strong>
+                  {deliveryAddress?.trim() ? ` · ${deliveryAddress.trim()}` : " · Add address"}
+                </>
+              ) : (
+                deliveryAddress?.trim() || "No delivery address set"
+              )}
+            </span>
+          </div>
+          {onEditAddress && (
+            <button
+              type="button"
+              onClick={onEditAddress}
+              className="text-[#D94E2A] hover:underline font-medium shrink-0 cursor-pointer"
+            >
+              {deliveryAddress?.trim() ? "Switch" : "Add"}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Scrollable Clean Item Rows */}
@@ -166,10 +197,10 @@ export default function CartPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => handleOptimisticStep(item.item_id, Math.max(0, item.quantity - 1))}
-                    className="p-1.5 text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 cursor-pointer rounded-l-full"
+                    className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 cursor-pointer rounded-l-full"
                     aria-label={`Decrease quantity of ${item.dish_name}`}
                   >
-                    <Minus className="w-3 h-3" />
+                    <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                   <span className="px-2.5 text-xs font-semibold text-[#1C1917] num-tabular">
                     {item.quantity}
@@ -178,10 +209,10 @@ export default function CartPanel({
                     type="button"
                     disabled={busy || item.quantity >= 50}
                     onClick={() => handleOptimisticStep(item.item_id, item.quantity + 1)}
-                    className="p-1.5 text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 cursor-pointer rounded-r-full"
+                    className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 cursor-pointer rounded-r-full"
                     aria-label={`Increase quantity of ${item.dish_name}`}
                   >
-                    <Plus className="w-3 h-3" />
+                    <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                 </div>
               </div>
@@ -191,7 +222,7 @@ export default function CartPanel({
       </ul>
 
       {/* Pinned Receipt Footer */}
-      <div className="shrink-0 border-t border-[#E6E1D6] bg-[#FAF8F4]/55 p-4 space-y-3">
+      <div className="shrink-0 border-t border-[#E6E1D6] bg-[#FAF8F4]/55 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1.5">
             <span className="text-[#57534E]">Budget</span>
@@ -266,7 +297,7 @@ export default function CartPanel({
           type="button"
           disabled={chatBusy}
           onClick={onPreviewOrder}
-          className="w-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-xl transition cursor-pointer num-tabular"
+          className="w-full min-h-[44px] bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-xl transition cursor-pointer num-tabular"
         >
           Preview &amp; Checkout · ₹{total}
         </button>

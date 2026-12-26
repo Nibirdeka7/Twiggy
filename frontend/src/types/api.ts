@@ -29,6 +29,7 @@ export interface SignupPayload {
   email: string;
   password: string;
   city: string;
+  address: string;
   diet: DietType;
   allergens: string[];
 }

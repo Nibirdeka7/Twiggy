@@ -23,8 +23,8 @@ def create_pool(conninfo: str | None = None) -> AsyncConnectionPool:
     dsn = conninfo or get_settings().database_url
     return AsyncConnectionPool(
         conninfo=dsn,
-        min_size=2,
-        max_size=10,
+        min_size=1,
+        max_size=4,
         timeout=25.0,
         reconnect_timeout=20.0,
         max_idle=120.0,

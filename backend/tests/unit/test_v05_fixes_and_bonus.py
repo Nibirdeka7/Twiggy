@@ -414,6 +414,7 @@ async def test_group_checkout_nibir_egg_biryani_and_host_veg_strict() -> None:
         email="host@example.com",
         name="Host",
         city="Chennai",
+        address="75 Khader Nawaz Khan Road, Chennai 600006",
         lat=13.06,
         lng=80.27,
         diet="veg",

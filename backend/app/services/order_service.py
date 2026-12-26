@@ -96,7 +96,8 @@ class OrderService:
         delivery_address: str | None = None,
         idempotency_key: str | None = None,
     ) -> OrderOut:
-        resolved_address = (delivery_address if delivery_address is not None else user.address).strip()
+        explicit_address = (delivery_address or "").strip() or None
+        fallback_address = (user.address or "").strip()
 
         def _validate(
             conf: dict[str, Any],
@@ -157,7 +158,8 @@ class OrderService:
             user_id=user.user_id,
             confirmation_id=confirmation_id,
             confirm_high_value=confirm_high_value,
-            delivery_address=resolved_address,
+            delivery_address=explicit_address,
+            fallback_address=fallback_address,
             idempotency_key=idempotency_key.strip() if idempotency_key else None,
             validate_callback=_validate,
             cached_restaurant_lookup=(

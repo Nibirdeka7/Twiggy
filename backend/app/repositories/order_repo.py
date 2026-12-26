@@ -45,7 +45,8 @@ class OrderRepository:
         user_id: str,
         confirmation_id: str,
         confirm_high_value: bool,
-        delivery_address: str,
+        delivery_address: str | None,
+        fallback_address: str = "",
         idempotency_key: str | None,
         validate_callback: Callable[
             [dict[str, Any], list[dict[str, Any]], dict[str, Any], dict[str, Any] | None], None
@@ -233,6 +234,12 @@ class OrderRepository:
                     # Service-level validation (open check, host/participant diet + union allergens, cart_hash, >₹2,000 gate)
                     validate_callback(conf, cart_items, restaurant, group_ctx)
 
+                    effective_address = (
+                        (delivery_address or "").strip()
+                        or (conf.get("delivery_address") or "").strip()
+                        or (fallback_address or "").strip()
+                    )
+
                     await cur.execute(
                         """
                         INSERT INTO orders (
@@ -254,7 +261,7 @@ class OrderRepository:
                             int(conf["delivery_fee_inr"]),
                             int(conf["total_inr"]),
                             int(conf["eta_mins"]),
-                            delivery_address,
+                            effective_address,
                         ),
                     )
                     order_row = await cur.fetchone()

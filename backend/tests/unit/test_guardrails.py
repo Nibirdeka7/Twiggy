@@ -292,6 +292,7 @@ def test_auth_diet_input_normalization(raw_diet: str) -> None:
         email="test@example.com",
         password="password123",
         city="Bengaluru",
+        address="18 12th Main Road, Indiranagar, Bengaluru 560038",
         diet=raw_diet,  # type: ignore[arg-type]
     )
     assert signup_req.diet == "nonveg"

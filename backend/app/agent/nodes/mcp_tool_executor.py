@@ -79,6 +79,7 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
     bearer_token: str = configurable.get("bearer_token") or ""
     mcp_session: MCPSessionClient | None = configurable.get("mcp_session")
     sse_emit: Callable[[str, dict[str, Any]], None] | None = configurable.get("sse_emit")
+    restaurant_lookup: Callable[[str], Any] | None = configurable.get("restaurant_lookup")
     approved_args = state.get("approved_place_order_args")
 
     messages = list(state.get("messages") or [])
@@ -150,6 +151,29 @@ async def mcp_tool_executor(state: GenieState, config: RunnableConfig) -> dict[s
 
             in_known = req_dish in (known_safe_dishes.get(req_rest) or [])
             in_cart = req_dish in cart_dish_ids and (not cart_rest_id or cart_rest_id == req_rest)
+            is_removal = mode == "set" and int(qty) == 0
+
+            # Check closed-restaurant BEFORE the "dish not fetched" guard so closed
+            # restaurants immediately report RESTAURANT_CLOSED instead of prompting get_menu.
+            if restaurant_lookup is not None and req_rest and not is_removal:
+                rest_meta = await restaurant_lookup(req_rest)
+                if rest_meta is not None and not bool(rest_meta.get("is_open", True)):
+                    closed_msg = (
+                        f"RESTAURANT_CLOSED: {rest_meta.get('name') or req_rest} ({req_rest}) "
+                        f"is currently closed (open hours: {rest_meta.get('open_hours') or 'unknown'}) "
+                        "and cannot accept orders. Inform the user clearly that this restaurant is closed/unavailable."
+                    )
+                    results_by_id[call_id] = {
+                        "call_id": call_id,
+                        "name": name,
+                        "args": args,
+                        "content": json.dumps({"error": closed_msg, "code": "RESTAURANT_CLOSED"}),
+                        "status": "blocked",
+                        "latency_ms": 0,
+                        "error": closed_msg,
+                    }
+                    continue
+
             if not in_known and not in_cart:
                 block_msg = (
                     f"Dish ID '{req_dish}' has not been fetched for restaurant '{req_rest}'. "

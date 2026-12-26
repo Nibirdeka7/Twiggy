@@ -22,6 +22,22 @@ CITY_CENTROIDS: dict[str, tuple[float, float]] = {
 
 DEFAULT_CITY = "Bengaluru"
 
+# Synthetic city-specific delivery addresses ONLY for /api/eval/token users when omitted.
+DEFAULT_EVAL_ADDRESSES: dict[str, str] = {
+    "Bengaluru": "18 12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru, Karnataka 560038",
+    "Chennai": "75 Khader Nawaz Khan Road, Nungambakkam, Chennai, Tamil Nadu 600006",
+    "Delhi": "12 Connaught Place, Block B, New Delhi, Delhi 110001",
+    "Hyderabad": "24 Road No. 36, Jubilee Hills, Hyderabad, Telangana 500033",
+    "Mumbai": "402 Sea View Apartments, Linking Road, Bandra West, Mumbai, Maharashtra 400050",
+    "Pune": "9 Lane 6, Koregaon Park, Pune, Maharashtra 411001",
+}
+
+
+def get_default_eval_address(city: str) -> str:
+    """Return a realistic city-specific delivery address for synthetic eval users."""
+    canonical = canonicalize_city(city)
+    return DEFAULT_EVAL_ADDRESSES.get(canonical, DEFAULT_EVAL_ADDRESSES[DEFAULT_CITY])
+
 
 def get_city_centroid(city: str) -> tuple[float, float]:
     """Return (lat, lng) for a known city (case-insensitive), defaulting to Bengaluru."""

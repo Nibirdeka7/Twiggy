@@ -137,3 +137,72 @@ class ChatRepository:
                 )
                 messages = await cur.fetchall()
                 return conv, messages
+
+    async def get_recent_messages_and_state(
+        self,
+        *,
+        conversation_id: str,
+        user_id: str,
+        limit: int = 12,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """Load bounded recent messages + compact agent_state JSONB from Neon PG."""
+        try:
+            conv_uuid = str(uuid.UUID(str(conversation_id)))
+        except ValueError:
+            return [], {}
+
+        async with self._pool.connection() as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    SELECT agent_state
+                    FROM conversations
+                    WHERE id = %s AND user_id = %s
+                    """,
+                    (conv_uuid, user_id),
+                )
+                conv_row = await cur.fetchone()
+                if not conv_row:
+                    return [], {}
+
+                await cur.execute(
+                    """
+                    SELECT role, content
+                    FROM (
+                        SELECT id, role, content, created_at
+                        FROM messages
+                        WHERE conversation_id = %s
+                        ORDER BY created_at DESC, id DESC
+                        LIMIT %s
+                    ) recent
+                    ORDER BY created_at ASC, id ASC
+                    """,
+                    (conv_uuid, max(1, min(limit, 30))),
+                )
+                rows = await cur.fetchall()
+                raw_state = conv_row.get("agent_state")
+                return rows, dict(raw_state) if isinstance(raw_state, dict) else {}
+
+    async def save_agent_state(
+        self,
+        *,
+        conversation_id: str,
+        user_id: str,
+        agent_state: dict[str, Any],
+    ) -> None:
+        """Persist compact per-conversation agent state JSONB in Neon PG."""
+        try:
+            conv_uuid = str(uuid.UUID(str(conversation_id)))
+        except ValueError:
+            return
+
+        async with self._pool.connection() as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    UPDATE conversations
+                    SET agent_state = %s::jsonb, updated_at = NOW()
+                    WHERE id = %s AND user_id = %s
+                    """,
+                    (json.dumps(agent_state, default=str), conv_uuid, user_id),
+                )

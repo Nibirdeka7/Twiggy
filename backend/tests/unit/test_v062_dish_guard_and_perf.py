@@ -176,6 +176,7 @@ def _veg_user() -> UserContext:
         email="u1@example.com",
         name="Tester",
         city="Bengaluru",
+        address="18 12th Main Road, Indiranagar, Bengaluru 560038",
         lat=12.968,
         lng=77.587,
         diet="veg",

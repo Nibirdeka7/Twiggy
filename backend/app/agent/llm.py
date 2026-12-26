@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 from botocore.config import Config
@@ -10,8 +11,9 @@ from langchain_aws import ChatBedrockConverse
 from app.core.config import get_settings
 
 
+@lru_cache(maxsize=1)
 def create_llm() -> ChatBedrockConverse:
-    """Create a configured ChatBedrockConverse instance from environment settings."""
+    """Return a singleton ChatBedrockConverse instance (reuses botocore client & models)."""
     settings = get_settings()
     if not settings.bedrock_model_id or not settings.aws_region:
         raise RuntimeError(
@@ -39,3 +41,8 @@ def create_llm() -> ChatBedrockConverse:
         kwargs["credentials_profile_name"] = settings.aws_profile
 
     return ChatBedrockConverse(**kwargs)
+
+
+def clear_llm_cache() -> None:
+    """Clear cached Bedrock LLM singleton (useful for tests or credential rotation)."""
+    create_llm.cache_clear()

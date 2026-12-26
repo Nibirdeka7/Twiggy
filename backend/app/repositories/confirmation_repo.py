@@ -23,6 +23,7 @@ class ConfirmationRepository:
         total_inr: int,
         eta_mins: int,
         requires_high_value_reconfirm: bool,
+        delivery_address: str = "",
         ttl_seconds: int = 300,
     ) -> dict[str, Any]:
         async with self._pool.connection() as conn:
@@ -32,16 +33,17 @@ class ConfirmationRepository:
                     INSERT INTO order_confirmations (
                         id, user_id, restaurant_id, cart_hash,
                         subtotal_inr, delivery_fee_inr, total_inr, eta_mins,
-                        requires_high_value_reconfirm, expires_at
+                        requires_high_value_reconfirm, delivery_address, expires_at
                     )
                     VALUES (
                         %s, %s, %s, %s,
                         %s, %s, %s, %s,
-                        %s, NOW() + make_interval(secs => %s)
+                        %s, %s, NOW() + make_interval(secs => %s)
                     )
                     RETURNING id, user_id, restaurant_id, cart_hash,
                               subtotal_inr, delivery_fee_inr, total_inr, eta_mins,
-                              requires_high_value_reconfirm, expires_at, used_at, created_at
+                              requires_high_value_reconfirm, delivery_address,
+                              expires_at, used_at, created_at
                     """,
                     (
                         confirmation_id,
@@ -53,6 +55,7 @@ class ConfirmationRepository:
                         total_inr,
                         eta_mins,
                         requires_high_value_reconfirm,
+                        delivery_address,
                         ttl_seconds,
                     ),
                 )

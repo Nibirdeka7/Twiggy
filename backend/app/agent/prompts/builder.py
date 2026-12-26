@@ -23,6 +23,21 @@ def build_system_prompt_parts(
     static_part = f"{SYSTEM_PERSONA}\n{AGENT_POLICIES}\n{FEW_SHOT_EXAMPLES}"
     profile_json = json.dumps(user_profile, ensure_ascii=False)
     cart_json = json.dumps(cart_snapshot, ensure_ascii=False)
+    cart_items = list(cart_snapshot.get("items") or [])
+    if cart_snapshot.get("is_empty") or not cart_items:
+        live_cart_summary = "CURRENT LIVE CART: empty"
+    else:
+        c_rid = cart_snapshot.get("restaurant_id") or "?"
+        c_rname = cart_snapshot.get("restaurant_name") or "?"
+        item_lines = [
+            f"- dish_id={i.get('dish_id')} | {i.get('dish_name')} | qty={i.get('quantity')} | ₹{i.get('unit_price_inr')}/each"
+            for i in cart_items
+            if isinstance(i, dict)
+        ]
+        live_cart_summary = (
+            f"CURRENT LIVE CART (restaurant_id={c_rid}, restaurant_name={c_rname}):\n"
+            + "\n".join(item_lines)
+        )
     past_orders_json = json.dumps(past_orders_summary or [], ensure_ascii=False)
     memory_payload = dict(working_memory or {})
     memory_json = json.dumps(memory_payload, ensure_ascii=False)
@@ -54,6 +69,7 @@ def build_system_prompt_parts(
     )
     dynamic_part = (
         f"<user_profile>{profile_json}</user_profile>\n"
+        f"{live_cart_summary}\n"
         f"<live_cart>{cart_json}</live_cart>\n"
         f"<past_orders>{past_orders_json}</past_orders>\n"
         f"<working_memory>{memory_json}{lookup_block}</working_memory>{weather_block}{group_block}"

@@ -614,7 +614,18 @@ class RestaurantService:
         best_safe, best_blocked, blocked_count = _partition_dishes(dishes)
         fallback_note: str | None = None
 
-        if not best_safe and effective_search:
+        if not bool(rest["is_open"]):
+            # Do not return orderable dishes from a closed restaurant so the LLM never
+            # offers "available options" while the restaurant is closed.
+            best_safe = {}
+            best_blocked = {}
+            fallback_note = (
+                f"CLOSED: {rest['name']} ({rest['id']}) is currently closed "
+                f"(open hours: {rest['open_hours']}) and NO dishes from this restaurant can be ordered. "
+                "Inform the user clearly that this restaurant is closed/unavailable "
+                "and do NOT list available options or offer to add dishes from it to the cart."
+            )
+        elif not best_safe and effective_search:
             tokens = _query_tokens(effective_search)
             if len(tokens) >= 2:
                 all_dishes = await self._repo.get_menu_dishes(

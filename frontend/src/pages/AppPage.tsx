@@ -5,9 +5,11 @@ import {
   Copy,
   Flame,
   LogOut,
+  Menu,
   Mic,
   MicOff,
   Pencil,
+  ShoppingBag,
   Sparkles,
   Square,
   Users,
@@ -106,6 +108,8 @@ export default function AppPage() {
   const [isNearBottom, setIsNearBottom] = useState(true);
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [mobileDockOpen, setMobileDockOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [weatherCtx, setWeatherCtx] = useState<RecommendationContext | null>(null);
 
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -261,6 +265,11 @@ export default function AppPage() {
 
   const cartItemCount = useMemo(
     () => (cart && !cart.is_empty ? cart.items.reduce((acc, i) => acc + i.quantity, 0) : 0),
+    [cart],
+  );
+
+  const cartTotalInr = useMemo(
+    () => (cart && !cart.is_empty ? cart.total_inr : 0),
     [cart],
   );
 
@@ -685,21 +694,21 @@ export default function AppPage() {
   const userInitial = (user?.name?.[0] ?? "U").toUpperCase();
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#FAF8F4] text-[#1C1917]">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#FAF8F4] text-[#1C1917]">
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-full border px-4 py-2 text-xs font-medium shadow-[0_8px_24px_rgba(28,25,23,0.12)] ${
+          className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-full border px-4 py-2 text-xs font-medium shadow-[0_8px_24px_rgba(28,25,23,0.12)] max-w-[calc(100vw-2rem)] ${
             toast.kind === "error"
               ? "bg-[#FEF2F2] border-[#C83232]/25 text-[#C83232]"
               : "bg-[#1C1917] border-[#1C1917] text-[#FAF8F4]"
           }`}
         >
-          <span>{toast.text}</span>
+          <span className="break-words">{toast.text}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="opacity-70 hover:opacity-100 cursor-pointer"
+            className="opacity-70 hover:opacity-100 cursor-pointer shrink-0"
             aria-label="Dismiss notification"
           >
             <X className="w-3.5 h-3.5" />
@@ -708,25 +717,25 @@ export default function AppPage() {
       )}
 
       {/* Calm Minimal Top Navbar */}
-      <header className="h-14 shrink-0 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#E6E1D6] px-6 flex items-center justify-between gap-4">
+      <header className="h-14 shrink-0 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#E6E1D6] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Wordmark */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-7 h-7 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/20 text-[#D94E2A] flex items-center justify-center">
+        <div className="flex items-center gap-2 shrink-0 min-w-0">
+          <div className="w-7 h-7 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/20 text-[#D94E2A] flex items-center justify-center shrink-0">
             <Flame className="w-3.5 h-3.5" strokeWidth={2.2} />
           </div>
-          <span className="font-display text-[19px] font-semibold text-[#1C1917] tracking-[-0.015em]">
-            Twiggy 
+          <span className="font-display text-[17px] sm:text-[19px] font-semibold text-[#1C1917] tracking-[-0.015em] whitespace-nowrap">
+            Twiggy Genie
           </span>
         </div>
 
-        {/* Center: Profile Guardrails Pill + Weather/Meal Pill */}
-        <div className="hidden md:flex items-center gap-2 min-w-0">
+        {/* Center: Desktop Profile Guardrails Pill + Weather/Meal Pill */}
+        <div className="hidden lg:flex items-center gap-2 min-w-0">
           {user && (
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
               className="inline-flex items-center gap-2 bg-white border border-[#E6E1D6] hover:border-[#D94E2A]/40 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#1C1917] transition cursor-pointer max-w-[420px]"
-              title="Edit city, diet, allergens, and budget"
+              title="Edit city, address, diet, allergens, and budget"
             >
               <span className="truncate num-tabular">
                 {user.city}
@@ -747,7 +756,7 @@ export default function AppPage() {
               type="button"
               disabled={sending}
               onClick={() => void sendMessage(weatherCtx.suggestion_prompt)}
-              className="hidden lg:inline-flex items-center gap-1.5 bg-white/75 hover:bg-white border border-[#E6E1D6] hover:border-[#D94E2A]/40 rounded-full px-3 py-1.5 text-xs text-[#57534E] hover:text-[#1C1917] transition disabled:opacity-50 cursor-pointer shrink-0 num-tabular"
+              className="inline-flex items-center gap-1.5 bg-white/75 hover:bg-white border border-[#E6E1D6] hover:border-[#D94E2A]/40 rounded-full px-3 py-1.5 text-xs text-[#57534E] hover:text-[#1C1917] transition disabled:opacity-50 cursor-pointer shrink-0 num-tabular"
               title={weatherCtx.suggestion_prompt}
             >
               {shortWeatherLabel}
@@ -755,12 +764,46 @@ export default function AppPage() {
           )}
         </div>
 
-        {/* Right: Group Order, MCP Token Icon, User & Logout */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Mobile Cart + Menu OR Desktop Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Mobile Cart Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => {
+              setDockTab("cart");
+              setMobileDockOpen(true);
+            }}
+            className="lg:hidden inline-flex items-center gap-1.5 min-h-[40px] rounded-full border border-[#E6E1D6] bg-white px-3 text-xs font-semibold text-[#1C1917] cursor-pointer num-tabular shrink-0"
+            aria-label="Open cart and orders"
+          >
+            <ShoppingBag className="w-3.5 h-3.5 text-[#D94E2A]" />
+            {cartItemCount > 0 ? (
+              <span>
+                {cartItemCount} · ₹{cartTotalInr}
+              </span>
+            ) : (
+              <span>Cart</span>
+            )}
+            {hasActiveOrder && (
+              <span className="w-2 h-2 rounded-full bg-[#1F7A4C] shrink-0" />
+            )}
+          </button>
+
+          {/* Mobile Actions Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#E6E1D6] bg-white text-[#57534E] hover:text-[#1C1917] cursor-pointer shrink-0"
+            aria-label="Open menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+
+          {/* Desktop Controls */}
           <button
             type="button"
             onClick={() => void handleOpenGroupOrder()}
-            className={`inline-flex items-center gap-1.5 text-xs font-medium rounded-full border px-3 py-1.5 transition cursor-pointer ${
+            className={`hidden lg:inline-flex items-center gap-1.5 text-xs font-medium rounded-full border px-3 py-1.5 transition cursor-pointer ${
               groupSession?.is_active
                 ? "bg-[#FDF0EC] border-[#D94E2A]/35 text-[#D94E2A]"
                 : "bg-white border-[#E6E1D6] text-[#57534E] hover:text-[#1C1917] hover:border-[#D6CFC2]"
@@ -768,18 +811,18 @@ export default function AppPage() {
             title="Start or manage a shared group order"
           >
             <Users className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Group Order</span>
+            <span>Group Order</span>
             {groupSession?.is_active && groupSession.participants.length > 0 && (
               <span className="text-[10px] font-semibold bg-[#D94E2A] text-white rounded-full px-1.5 leading-4 num-tabular">
                 {groupSession.participants.length}
               </span>
             )}
           </button>
-            
+
           <button
             type="button"
             onClick={handleCopyToken}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#E6E1D6] text-[#57534E] hover:text-[#1C1917] hover:border-[#D6CFC2] transition cursor-pointer"
+            className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#E6E1D6] text-[#57534E] hover:text-[#1C1917] hover:border-[#D6CFC2] transition cursor-pointer"
             title="Copy MCP Bearer Token for Cursor / Inspector"
             aria-label="Copy MCP Bearer Token"
           >
@@ -787,11 +830,10 @@ export default function AppPage() {
               <Check className="w-3.5 h-3.5 text-[#1F7A4C]" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
-              
             )}
           </button>
 
-          <div className="hidden sm:flex items-center gap-2 pl-1.5 border-l border-[#E6E1D6]">
+          <div className="hidden lg:flex items-center gap-2 pl-1.5 border-l border-[#E6E1D6]">
             <span
               className="w-7 h-7 rounded-full bg-[#F2EFE9] border border-[#E6E1D6] text-[11px] font-semibold text-[#1C1917] flex items-center justify-center"
               title={user?.email}
@@ -818,11 +860,11 @@ export default function AppPage() {
           <div
             ref={scrollContainerRef}
             onScroll={handleChatScroll}
-            className="flex-1 min-h-0 overflow-y-auto px-6 py-6"
+            className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 sm:px-6 py-4 sm:py-6"
           >
-            <div className="max-w-[680px] w-full mx-auto space-y-6">
+            <div className="max-w-[680px] w-full mx-auto space-y-5 sm:space-y-6">
               {messages.length === 0 && (
-                <div className="pt-12 pb-6 space-y-8">
+                <div className="pt-6 sm:pt-12 pb-6 space-y-6 sm:space-y-8">
                   <div className="text-center space-y-2.5">
                     <div className="w-10 h-10 rounded-full bg-[#FDF0EC] border border-[#D94E2A]/15 text-[#D94E2A] flex items-center justify-center mx-auto mb-3">
                       <Sparkles className="w-4 h-4" />
@@ -978,6 +1020,7 @@ export default function AppPage() {
                           status={previewStatuses[msg.preview.confirmation_id] ?? "active"}
                           disabled={sending}
                           onConfirm={() => handleConfirmPreview(msg.preview!.confirmation_id)}
+                          onEditAddress={() => setProfileModalOpen(true)}
                         />
                       )}
                     </div>
@@ -1003,16 +1046,16 @@ export default function AppPage() {
           )}
 
           {/* Floating Pinned Bottom Composer */}
-          <div className="shrink-0 px-6 pb-5 pt-3 bg-gradient-to-t from-[#FAF8F4] via-[#FAF8F4] to-transparent">
-            <div className="max-w-[680px] mx-auto space-y-2.5">
-              <div className="flex flex-wrap gap-1.5">
+          <div className="shrink-0 px-3 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:pt-3 bg-gradient-to-t from-[#FAF8F4] via-[#FAF8F4] to-transparent">
+            <div className="max-w-[680px] mx-auto space-y-2">
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                 {quickChips.slice(0, 3).map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     disabled={sending}
                     onClick={() => void sendMessage(chip)}
-                    className="bg-white/80 hover:bg-white border border-[#E6E1D6] hover:border-[#D94E2A]/50 rounded-full text-xs text-[#57534E] hover:text-[#1C1917] px-3 py-1 transition disabled:opacity-45 cursor-pointer"
+                    className="shrink-0 min-h-[34px] bg-white/85 hover:bg-white border border-[#E6E1D6] hover:border-[#D94E2A]/50 rounded-full text-xs text-[#57534E] hover:text-[#1C1917] px-3 py-1 transition disabled:opacity-45 cursor-pointer whitespace-nowrap"
                   >
                     {chip}
                   </button>
@@ -1021,7 +1064,7 @@ export default function AppPage() {
 
               <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-[#E6E1D6] focus-within:border-[#D94E2A]/60 rounded-2xl shadow-[0_6px_24px_rgba(28,25,23,0.06)] p-2 pl-3 flex items-center gap-1.5 transition"
+                className="bg-white border border-[#E6E1D6] focus-within:border-[#D94E2A]/60 rounded-2xl shadow-[0_6px_24px_rgba(28,25,23,0.06)] p-1.5 pl-2 flex items-center gap-1 transition"
               >
                 {sttSupported ? (
                   <button
@@ -1030,7 +1073,7 @@ export default function AppPage() {
                     onClick={listening ? stopListening : startListening}
                     title={listening ? "Stop voice input" : "Voice order (en-IN)"}
                     aria-label={listening ? "Stop voice input" : "Start voice input"}
-                    className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition cursor-pointer disabled:opacity-40 shrink-0 ${
+                    className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition cursor-pointer disabled:opacity-40 shrink-0 ${
                       listening
                         ? "bg-[#D94E2A] text-white animate-pulse"
                         : "text-[#A8A29E] hover:text-[#1C1917] hover:bg-[#F2EFE9]"
@@ -1044,7 +1087,7 @@ export default function AppPage() {
                     disabled
                     title="Voice input not supported in this browser"
                     aria-label="Voice input unavailable"
-                    className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[#D6CFC2] cursor-not-allowed shrink-0"
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-full text-[#D6CFC2] cursor-not-allowed shrink-0"
                   >
                     <MicOff className="w-4 h-4" />
                   </button>
@@ -1060,7 +1103,7 @@ export default function AppPage() {
                     }}
                     title={ttsEnabled ? "Mute Genie voice replies" : "Read replies aloud"}
                     aria-label={ttsEnabled ? "Mute voice replies" : "Enable voice replies"}
-                    className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition cursor-pointer shrink-0 ${
+                    className={`hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full transition cursor-pointer shrink-0 ${
                       ttsEnabled
                         ? "text-[#1F7A4C] bg-[#ECF7F0]"
                         : "text-[#A8A29E] hover:text-[#1C1917] hover:bg-[#F2EFE9]"
@@ -1083,7 +1126,7 @@ export default function AppPage() {
                   onKeyDown={handleInputKeyDown}
                   placeholder={listening ? "Listening..." : "Ask Genie for a meal, menu, or swap..."}
                   disabled={sending}
-                  className="flex-1 bg-transparent border-0 px-2 py-1.5 text-[15px] text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none disabled:opacity-60"
+                  className="flex-1 min-w-0 bg-transparent border-0 px-2 py-2 text-base sm:text-[15px] text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none disabled:opacity-60"
                 />
 
                 {sending ? (
@@ -1092,7 +1135,7 @@ export default function AppPage() {
                     onClick={handleStopStream}
                     title="Stop response"
                     aria-label="Stop response"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1C1917] hover:bg-[#292524] text-white transition cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1C1917] hover:bg-[#292524] text-white transition cursor-pointer shrink-0"
                   >
                     <Square className="w-3.5 h-3.5 fill-white" />
                   </button>
@@ -1102,7 +1145,7 @@ export default function AppPage() {
                     disabled={!input.trim()}
                     title="Send message"
                     aria-label="Send message"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-35 text-white transition cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#D94E2A] hover:bg-[#C0401E] disabled:opacity-35 text-white transition cursor-pointer shrink-0"
                   >
                     <ArrowUp className="w-4 h-4" strokeWidth={2.25} />
                   </button>
@@ -1160,6 +1203,9 @@ export default function AppPage() {
               updatingItemId={updatingItemId}
               chatBusy={sending}
               hostName={user?.name}
+              city={user?.city}
+              deliveryAddress={user?.address}
+              onEditAddress={() => setProfileModalOpen(true)}
               perPersonSplit={groupSession?.per_person_split}
               isGroupActive={Boolean(groupSession?.is_active)}
               onChangeQuantity={(id, nextQty) => void handleQuantityChange(id, nextQty)}
@@ -1185,6 +1231,223 @@ export default function AppPage() {
           )}
         </aside>
       </main>
+
+      {/* Mobile Cart & Orders Slide-Over Drawer */}
+      {mobileDockOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-40 bg-[#1C1917]/35 backdrop-blur-[2px] flex justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileDockOpen(false);
+          }}
+        >
+          <div className="w-full max-w-[380px] h-[100dvh] bg-white border-l border-[#E6E1D6] flex flex-col shadow-2xl">
+            <div className="shrink-0 px-3 py-3 border-b border-[#E6E1D6] flex items-center gap-2">
+              <div className="flex-1 bg-[#F2EFE9] p-1 rounded-xl grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setDockTab("cart")}
+                  className={`min-h-[38px] py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    dockTab === "cart"
+                      ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.06)]"
+                      : "text-[#57534E]"
+                  }`}
+                >
+                  <span>Cart</span>
+                  {cartItemCount > 0 && (
+                    <span className="text-[10px] font-semibold px-1.5 rounded-full bg-[#FDF0EC] text-[#D94E2A] num-tabular">
+                      {cartItemCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDockTab("orders")}
+                  className={`min-h-[38px] py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    dockTab === "orders"
+                      ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.06)]"
+                      : "text-[#57534E]"
+                  }`}
+                >
+                  <span>Orders</span>
+                  {hasActiveOrder && (
+                    <span className="w-2 h-2 rounded-full bg-[#1F7A4C]" />
+                  )}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDockOpen(false)}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-[#57534E] hover:bg-[#F2EFE9] cursor-pointer shrink-0"
+                aria-label="Close cart drawer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {dockTab === "cart" ? (
+              <CartPanel
+                cart={cart}
+                updatingItemId={updatingItemId}
+                chatBusy={sending}
+                hostName={user?.name}
+                city={user?.city}
+                deliveryAddress={user?.address}
+                onEditAddress={() => {
+                  setMobileDockOpen(false);
+                  setProfileModalOpen(true);
+                }}
+                perPersonSplit={groupSession?.per_person_split}
+                isGroupActive={Boolean(groupSession?.is_active)}
+                onChangeQuantity={(id, nextQty) => void handleQuantityChange(id, nextQty)}
+                onPreviewOrder={() => {
+                  setMobileDockOpen(false);
+                  void sendMessage("Preview my order");
+                }}
+              />
+            ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-5">
+                <LiveOrderTracker
+                  orderId={activeOrderId}
+                  onOrderStatusChange={refreshOrders}
+                  onStatusTransition={handleStatusTransition}
+                />
+                <PastOrdersCard
+                  orders={orders}
+                  disabled={sending}
+                  onReorder={(prompt) => {
+                    setMobileDockOpen(false);
+                    void sendMessage(prompt);
+                  }}
+                  onSelectTrack={(id) => setActiveOrderId(id)}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Navigation & Profile Actions Sheet */}
+      {mobileMenuOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-40 bg-[#1C1917]/35 backdrop-blur-[2px] flex items-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileMenuOpen(false);
+          }}
+        >
+          <div className="w-full bg-white rounded-t-3xl border-t border-[#E6E1D6] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between pb-2 border-b border-[#F2EFE9]">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#1C1917] truncate">
+                  {user?.name || "Account"}
+                </p>
+                <p className="text-xs text-[#57534E] truncate">{user?.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-[#57534E] hover:bg-[#F2EFE9] cursor-pointer"
+                aria-label="Close menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setProfileModalOpen(true);
+                }}
+                className="w-full min-h-[46px] flex items-center justify-between rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] px-4 py-2.5 text-left text-xs font-medium text-[#1C1917] cursor-pointer"
+              >
+                <span className="truncate pr-2">
+                  {user.city} · {capitalize(user.diet)} · {allergenSummary} · ₹{user.default_budget}
+                </span>
+                <Pencil className="w-3.5 h-3.5 text-[#D94E2A] shrink-0" />
+              </button>
+            )}
+
+            {weatherCtx && shortWeatherLabel && (
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void sendMessage(weatherCtx.suggestion_prompt);
+                }}
+                className="w-full min-h-[44px] flex items-center justify-between rounded-xl border border-[#E6E1D6] px-4 py-2.5 text-xs font-medium text-[#57534E] cursor-pointer"
+              >
+                <span>{shortWeatherLabel}</span>
+                <span className="text-[#D94E2A]">Suggest</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                void handleOpenGroupOrder();
+              }}
+              className="w-full min-h-[44px] flex items-center gap-2.5 rounded-xl border border-[#E6E1D6] px-4 py-2.5 text-sm font-medium text-[#1C1917] cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-[#D94E2A]" />
+              <span>
+                Group Order
+                {groupSession?.is_active && groupSession.participants.length > 0
+                  ? ` (${groupSession.participants.length} joined)`
+                  : ""}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleCopyToken();
+              }}
+              className="w-full min-h-[44px] flex items-center gap-2.5 rounded-xl border border-[#E6E1D6] px-4 py-2.5 text-sm font-medium text-[#1C1917] cursor-pointer"
+            >
+              <Copy className="w-4 h-4 text-[#57534E]" />
+              <span>Copy MCP Token</span>
+            </button>
+
+            {ttsSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !ttsEnabled;
+                  setTtsEnabled(next);
+                  if (!next) stopSpeaking();
+                }}
+                className="w-full min-h-[44px] flex items-center justify-between rounded-xl border border-[#E6E1D6] px-4 py-2.5 text-sm font-medium text-[#1C1917] cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  {ttsEnabled ? (
+                    <Volume2 className="w-4 h-4 text-[#1F7A4C]" />
+                  ) : (
+                    <VolumeX className="w-4 h-4 text-[#57534E]" />
+                  )}
+                  Read replies aloud
+                </span>
+                <span className="text-xs text-[#57534E]">{ttsEnabled ? "On" : "Off"}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleLogout();
+              }}
+              className="w-full min-h-[44px] flex items-center gap-2.5 rounded-xl border border-[#C83232]/25 bg-[#FEF2F2] px-4 py-2.5 text-sm font-medium text-[#C83232] cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Log out</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {profileModalOpen && user && (
         <ProfileModal

@@ -72,16 +72,31 @@ async def load_context(state: GenieState, config: RunnableConfig) -> dict[str, A
     if active_group_session is None and callable(fetchers.get("active_group_from_cart")):
         active_group_session = await fetchers["active_group_from_cart"](cart_snapshot)
 
+    known_safe_dishes: dict[str, list[str]] = {
+        str(rid): list(ids)
+        for rid, ids in (state.get("known_safe_dishes") or {}).items()
+    }
+    cart_rid = str((cart_snapshot or {}).get("restaurant_id") or "").strip()
+    if cart_rid:
+        bucket = known_safe_dishes.setdefault(cart_rid, [])
+        for item in (cart_snapshot or {}).get("items") or []:
+            did = str(item.get("dish_id") or "").strip() if isinstance(item, dict) else ""
+            if did and did not in bucket:
+                bucket.append(did)
+
     updates: dict[str, Any] = {
         "user_id": str(user_profile.get("user_id") or state.get("user_id") or ""),
         "conversation_id": str(configurable.get("thread_id") or state.get("conversation_id") or ""),
         "user_profile": user_profile,
         "cart_snapshot": cart_snapshot,
+        "known_safe_dishes": known_safe_dishes,
         "past_orders_summary": past_orders_summary,
         "weather_time_context": weather_time_context,
         "active_group_session": active_group_session,
         "turn_tool_steps": 0,
         "turn_tool_traces": [],
+        "turn_succeeded_tools": [],
+        "cart_guard_retried": False,
         "turn_usage": {"input_tokens": 0, "output_tokens": 0, "est_cost_usd": 0.0},
         "turn_injections_sanitized": 0,
         "turn_restaurant_conflict": False,
