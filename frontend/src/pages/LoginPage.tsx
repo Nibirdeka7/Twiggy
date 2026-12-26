@@ -80,31 +80,15 @@ export default function LoginPage() {
             Thoughtful meals, safely ordered by conversation.
           </h1>
           <p className="text-sm leading-relaxed text-[#57534E]">
-            Deterministic diet and allergen guardrails enforced on every search, group cart, and checkout — powered by MCP and AWS Bedrock.
+            Deterministic diet and allergen guardrails enforced on every search, group cart, and checkout.
           </p>
         </div>
 
         {/* Clean Elevated Card */}
         <div className="md:col-span-7 bg-white border border-[#E6E1D6] rounded-3xl shadow-[0_12px_40px_rgba(28,25,23,0.06)] p-7 max-w-md w-full md:ml-auto">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleDemoUser}
-            className="w-full mb-5 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] hover:bg-[#F2EFE9] text-[#1C1917] font-medium text-sm py-2.5 transition disabled:opacity-60 cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-[#D94E2A]" />
-            Try Instant Demo (Bengaluru · Veg · No Peanuts)
-          </button>
+          
 
-          <div className="relative mb-5">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#F2EFE9]" />
-            </div>
-            <div className="relative flex justify-center text-[11px] uppercase tracking-[0.06em]">
-              <span className="bg-white px-3 text-[#A8A29E]">Or with email</span>
-            </div>
-          </div>
-
+          
           <div className="grid grid-cols-2 bg-[#F2EFE9] rounded-xl p-1 mb-5">
             <button
               type="button"

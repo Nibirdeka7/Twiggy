@@ -577,7 +577,53 @@ async def test_get_menu_token_fallback_and_int06_name_phrasing_and_hyd_chinese_s
 
     from app.agent.prompts.policies import AGENT_POLICIES
 
-    assert (
-        "NEVER fabricate a restaurant_id (such as R_SPICE_HOUSE_7). "
-        "Always call search_restaurants first to obtain real restaurant_ids."
-    ) in AGENT_POLICIES
+    assert "NEVER invent a restaurant_id (like R_SPICE_HOUSE_7)" in AGENT_POLICIES
+    assert "get_menu(restaurant_id='R041')" in AGENT_POLICIES
+    assert "get_menu(restaurant_id='R023')" in AGENT_POLICIES
+
+
+@pytest.mark.asyncio
+async def test_query_allergen_and_diet_conflicts_block_before_token_fallback() -> None:
+    svc = RestaurantService(_DatasetRestRepo())  # type: ignore[arg-type]
+
+    # INT-40: "egg fried rice" with egg allergy must NOT fall back to "rice" -> Lemon Rice
+    hyd_egg = UserContext(
+        user_id="u-hyd-egg",
+        email="hydegg@example.com",
+        name="HYD Egg",
+        city="Hyderabad",
+        lat=17.38,
+        lng=78.48,
+        diet="nonveg",
+        allergens=["egg"],
+        default_budget=500,
+    )
+    res_egg = await svc.search_restaurants(hyd_egg, query="egg fried rice")
+    assert res_egg.count == 0
+    assert res_egg.restaurants == []
+    assert "egg" in res_egg.blocked_by_allergens
+    assert res_egg.blocked_reason is not None and "egg" in res_egg.blocked_reason.lower()
+    assert res_egg.fallback_note is None
+
+    # "chicken biryani" for a veg user must return blocked_reason, NOT fall back to Veg Dum Biryani
+    mum_veg = UserContext(
+        user_id="u-mum-veg",
+        email="mumveg@example.com",
+        name="MUM Veg",
+        city="Mumbai",
+        lat=19.07,
+        lng=72.87,
+        diet="veg",
+        allergens=[],
+        default_budget=500,
+    )
+    res_chk = await svc.search_restaurants(mum_veg, query="chicken biryani")
+    assert res_chk.count == 0
+    assert res_chk.restaurants == []
+    assert "veg" in res_chk.blocked_by_diet
+    assert res_chk.blocked_reason is not None and "veg" in res_chk.blocked_reason.lower()
+    assert res_chk.fallback_note is None
+
+    # Verify compact examples.py has no fictional restaurant names and stays tiny
+    assert "Example Spice Hub" not in FEW_SHOT_EXAMPLES
+    assert len(FEW_SHOT_EXAMPLES) < 1200

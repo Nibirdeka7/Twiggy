@@ -715,7 +715,7 @@ export default function AppPage() {
             <Flame className="w-3.5 h-3.5" strokeWidth={2.2} />
           </div>
           <span className="font-display text-[19px] font-semibold text-[#1C1917] tracking-[-0.015em]">
-            Twiggy Genie
+            Twiggy 
           </span>
         </div>
 
@@ -775,7 +775,7 @@ export default function AppPage() {
               </span>
             )}
           </button>
-
+            
           <button
             type="button"
             onClick={handleCopyToken}
@@ -787,6 +787,7 @@ export default function AppPage() {
               <Check className="w-3.5 h-3.5 text-[#1F7A4C]" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
+              
             )}
           </button>
 

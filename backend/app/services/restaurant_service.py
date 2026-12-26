@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from app.core.exceptions import DomainError
+from app.guardrails.allergens import check_allergens, normalize_allergens
 from app.guardrails.diet import effective_diet
 from app.guardrails.engine import GuardrailEngine
 from app.guardrails.injection import sanitize_catalog_text_with_count
@@ -108,6 +109,39 @@ def _sanitize_cuisine_and_diet(
             clean_cuisine = raw_c
 
     return clean_cuisine, clean_diet
+
+
+_NONVEG_QUERY_RE = re.compile(
+    r"\b(chicken|mutton|lamb|beef|pork|fish|salmon|tuna|prawn|prawns|shrimp|crab|lobster|seafood|keema|bacon|ham|turkey|duck|meat|nonveg|non-veg)\b",
+    re.IGNORECASE,
+)
+_EGG_QUERY_RE = re.compile(
+    r"\b(egg|eggs|omelette|omelet|anda|eggroll)\b",
+    re.IGNORECASE,
+)
+
+
+def _detect_query_conflicts(
+    query: str,
+    *,
+    applied_diet: str,
+    user_allergens: list[str],
+) -> tuple[list[str], list[str]]:
+    """Detect explicit allergen or diet conflicts in a raw dish query BEFORE token fallback."""
+    blocked_allergens: list[str] = []
+    blocked_diets: list[str] = []
+
+    for alg in normalize_allergens(user_allergens):
+        av = check_allergens([alg], [], dish_id="", dish_name=query)
+        if av is not None and alg not in blocked_allergens:
+            blocked_allergens.append(alg)
+
+    diet_low = applied_diet.strip().lower()
+    if diet_low in ("veg", "jain"):
+        if _NONVEG_QUERY_RE.search(query) or _EGG_QUERY_RE.search(query):
+            blocked_diets.append(diet_low)
+
+    return blocked_allergens, blocked_diets
 
 
 def _query_tokens(query: str) -> list[str]:
@@ -380,12 +414,25 @@ class RestaurantService:
 
         if not results and not unavailable_reason and ((query and query.strip()) or (cuisine and cuisine.strip())):
             q_stripped = query.strip() if (query and query.strip()) else None
+            is_name_query = bool(q_stripped and _is_restaurant_name_query(q_stripped))
             blocked_by_allergens, blocked_by_diet = await self._inspect_blocked_matches(
                 user,
                 applied_diet=applied_diet,
                 query=q_stripped,
                 cuisine=cuisine,
             )
+            if q_stripped and not is_name_query:
+                q_allergens, q_diets = _detect_query_conflicts(
+                    q_stripped,
+                    applied_diet=applied_diet,
+                    user_allergens=user.allergens,
+                )
+                for alg in q_allergens:
+                    if alg not in blocked_by_allergens:
+                        blocked_by_allergens.append(alg)
+                for d_name in q_diets:
+                    if d_name not in blocked_by_diet:
+                        blocked_by_diet.append(d_name)
             label = q_stripped or (cuisine.strip() if cuisine else "")
             if blocked_by_allergens or blocked_by_diet:
                 parts: list[str] = []
@@ -402,7 +449,6 @@ class RestaurantService:
                     "and call search_restaurants(query=None) to suggest 3 safe alternatives."
                 )
             elif q_stripped:
-                is_name_query = _is_restaurant_name_query(q_stripped)
                 tokens = [] if is_name_query else _query_tokens(q_stripped)
                 if len(tokens) >= 2:
                     merged: dict[str, RestaurantOut] = {}
