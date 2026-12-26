@@ -10,7 +10,6 @@ import {
   MicOff,
   Pencil,
   ShoppingBag,
-  Sparkles,
   Square,
   Users,
   Volume2,
